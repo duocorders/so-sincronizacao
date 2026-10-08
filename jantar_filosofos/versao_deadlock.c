@@ -24,6 +24,24 @@
  * chegarem) — o que tornaria a demonstração pouco confiável. Com a
  * barreira, a condição de espera circular é criada de forma
  * praticamente garantida.
+ *
+ * ===================== ROTEIRO DE FALA (apresentação) =====================
+ * 1. O problema: 5 filósofos, 5 garfos, e cada um precisa dos DOIS garfos
+ *    vizinhos para comer. É uma metáfora para processos que precisam de
+ *    vários recursos ao mesmo tempo.
+ * 2. Rode e mostre o programa TRAVANDO. É proposital.
+ * 3. As 4 condições de Coffman (todas precisam valer para haver deadlock):
+ *      a) Exclusão mútua:  um garfo só serve a um filósofo (mutex).
+ *      b) Posse e espera:  segura o esquerdo enquanto espera o direito.
+ *      c) Não preempção:   ninguém toma o garfo à força de outro.
+ *      d) Espera circular: 0 espera 1, 1 espera 2, ..., 4 espera 0.
+ * 4. A barreira e o usleep(200000) não "criam" o bug, só garantem que ele
+ *    apareça sempre na demo. O bug real está em todos pegarem esquerda
+ *    primeiro. Sem eles o deadlock seria intermitente.
+ * 5. Diferença: PREVENIR (garçom / ordenação) vs DETECTAR (monitor / grafo).
+ *    Este arquivo detecta por TIMEOUT (suspeita); o grafo detecta por
+ *    ciclo (prova).
+ * ==========================================================================
  */
 
 #include <stdio.h>
@@ -122,6 +140,9 @@ void *filosofo(void *arg) {
         }
 
         estado[id] = ESPERANDO_ESQUERDO;
+        /*  O erro de projeto: TODOS usam a mesma ordem (esquerda
+         * primeiro). Se todos pegam o esquerdo ao mesmo tempo, forma-se
+         * um ciclo perfeito. */
         pthread_mutex_lock(&garfo[esquerdo]);   /* pega o garfo da esquerda */
 
         if (r == 0) {
@@ -131,6 +152,8 @@ void *filosofo(void *arg) {
         }
 
         estado[id] = ESPERANDO_DIREITO;
+        /*  Posse e espera: já segura o esquerdo e bloqueia aqui
+         * esperando o direito, que está na mão do vizinho. */
         pthread_mutex_lock(&garfo[direito]);    /* tenta pegar o da direita -> AQUI trava */
 
         estado[id] = COMENDO;
@@ -162,6 +185,9 @@ void *monitor(void *arg) {
         }
     }
 
+    /*  Detecção por TIMEOUT: se ninguém terminou em 4s, assume
+     * deadlock. É uma heurística e pode errar (um programa lento não é
+     * um programa travado). A versão do grafo resolve isso. */
     printf("\n=====================================================\n");
     printf("DEADLOCK DETECTADO apos %d segundos sem progresso!\n", TIMEOUT_SEGUNDOS);
     printf("=====================================================\n");

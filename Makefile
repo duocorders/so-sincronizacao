@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -Wall -Wextra -O2 -pthread
+CFLAGS = -Wall -Wextra -O2 -pthread -Iinclude
 BIN = bin
 
 .PHONY: all clean test tsan bench \
@@ -72,7 +72,7 @@ test: all
 # uma vez, provando ausencia de data races (nao prova ausencia de
 # deadlock nem de erros de logica, so de race condition).
 TSAN_BIN = $(BIN)/tsan
-TSAN_CFLAGS = -Wall -Wextra -O0 -g -pthread -fsanitize=thread
+TSAN_CFLAGS = -Wall -Wextra -O0 -g -pthread -Iinclude -fsanitize=thread
 
 tsan:
 	mkdir -p $(TSAN_BIN)
@@ -91,12 +91,9 @@ tsan:
 		fi; \
 	done; \
 	echo; \
-	echo "NOTA: em macOS, o runtime do ThreadSanitizer da Apple (clang do Xcode)"; \
-	echo "tem interceptors incompletos para sem_wait/sem_post (semaforos POSIX)"; \
-	echo "e pode reportar falsos positivos em le_prioridade_leitor/escritor,"; \
-	echo "mesmo quando a variavel esta corretamente protegida (compare com"; \
-	echo "pthread_mutex, que o TSan trata corretamente em qualquer plataforma)."; \
-	echo "Para verificacao definitiva dos semaforos, rode 'make tsan' em Linux."; \
+	echo "NOTA: em macOS, sem_init() nativo nao funciona (ENOSYS); por isso os"; \
+	echo "semaforos vem de include/sem_compat.h (mutex + cond). Qualquer"; \
+	echo "relatorio do TSan aqui deve ser tratado como race real."; \
 	if [ $$falhou -ne 0 ]; then exit 1; fi
 
 # Roda os binarios corrigidos varias vezes, coleta metricas em CSV e

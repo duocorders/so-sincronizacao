@@ -17,12 +17,28 @@
  *   sem_t wrt       -> garante exclusão mútua para escrever/ler quando
  *                       o primeiro leitor entra / último leitor sai
  *   int   read_count
+ *
+ * ===================== ROTEIRO DE FALA (apresentação) =====================
+ * 1. O problema: um dado compartilhado, com leitores (só leem) e
+ *    escritores (alteram). Vários leitores juntos podem; escritor precisa
+ *    de acesso EXCLUSIVO. Um mutex simples seria correto, mas proibiria
+ *    leitores simultâneos e desperdiçaria paralelismo.
+ * 2. O truque: o PRIMEIRO leitor bloqueia os escritores (sem_wait(wrt)) e
+ *    o ÚLTIMO leitor os libera (sem_post(wrt)). Os leitores do meio
+ *    entram sem esperar. read_count é protegido por "mutex".
+ * 3. O custo (STARVATION): se sempre chega leitor novo, read_count nunca
+ *    volta a 0 e o escritor espera indefinidamente.
+ * 4. Mostre no final "Tempo medio de espera por escritor" e compare com
+ *    prioridade_escritor.c.
+ * Frase-chave: "Não existe solução neutra: priorizar um lado pode deixar o
+ * outro esperando indefinidamente. É um problema de justiça (fairness)."
+ * ==========================================================================
  */
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <pthread.h>
-#include <semaphore.h>
+#include "sem_compat.h"
 #include <unistd.h>
 #include <time.h>
 
@@ -57,18 +73,24 @@ void *reader(void *arg) {
     for (int r = 0; r < ROUNDS; r++) {
         sem_wait(&mutex);
         read_count++;
+        int leitores_ativos = read_count; /* copia local: ler read_count fora do mutex seria data race */
         if (read_count == 1) {
+            /*  Só o PRIMEIRO leitor paga o custo de bloquear os
+             * escritores. Quem chega depois entra direto: é isso que dá
+             * a prioridade ao leitor (e a starvation do escritor). */
             sem_wait(&wrt); /* primeiro leitor bloqueia escritores */
         }
         sem_post(&mutex);
 
         printf("[%7.1fms] Leitor %d  LENDO   (valor = %d) | leitores ativos: %d\n",
-               agora_ms(), id, dado_compartilhado, read_count);
+               agora_ms(), id, dado_compartilhado, leitores_ativos);
         usleep(5000 + (rand() % 5000)); /* simula tempo de leitura */
 
         sem_wait(&mutex);
         read_count--;
         if (read_count == 0) {
+            /*  Só o ÚLTIMO leitor libera. Se sempre houver outro
+             * leitor lendo, esta linha nunca executa e o escritor trava. */
             sem_post(&wrt); /* último leitor libera escritores */
         }
         sem_post(&mutex);
@@ -83,6 +105,7 @@ void *writer(void *arg) {
 
     for (int r = 0; r < ROUNDS; r++) {
         double t_pedido = agora_ms();
+        /*  Escritor precisa do semáforo inteiro: exclusão total. */
         sem_wait(&wrt); /* pode esperar bastante se leitores nunca param */
         double t_entrou = agora_ms();
 

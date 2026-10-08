@@ -23,8 +23,23 @@
  * ponto de vista de quem observa (o SO a coloca pra dormir, sem jeito
  * de outra thread inspecionar "o que ela está esperando"). Aqui cada
  * filósofo faz pthread_mutex_trylock() em loop, atualizando
- * esperando_por[] a cada tentativa, para que o grafo fique sempre
+ * esperando_por a cada tentativa, para que o grafo fique sempre
  * visível e atualizado para a thread detectora.
+ *
+ * ===================== ROTEIRO DE FALA (apresentação) =====================
+ * 1. É o mesmo deadlock, mas agora detectado com rigor e não por suspeita.
+ * 2. O grafo de espera: nós = filósofos; aresta "A -> B" = "A espera um
+ *    garfo que B segura". Ciclo no grafo = deadlock (é exatamente a
+ *    condição de espera circular).
+ * 3. Como funciona: dono[g] diz quem segura o garfo g; esperando_por[i]
+ *    diz o que o filósofo i quer. O detector roda uma DFS procurando ciclo.
+ * 4. Por que trylock em loop? Com pthread_mutex_lock a thread bloqueada
+ *    "some" do ponto de vista de quem observa. Com trylock ela registra
+ *    o que espera, mantendo o grafo visível.
+ * 5. É a técnica que um SO real usaria. Ponto extra: o custo é o busy-wait
+ *    leve (usleep(1000)) em troca da observabilidade.
+ * Frase-chave: "Timeout é suspeita, ciclo no grafo é prova."
+ * ==========================================================================
  */
 
 #include <stdio.h>
@@ -159,7 +174,12 @@ void *filosofo(void *arg) {
     return NULL;
 }
 
-/* Retorna 1 se encontrou ciclo alcancavel a partir de `atual`, e
+/* DFS clássica de detecção de ciclo: "na_pilha" marca os nós no
+ * caminho atual. Se chego num nó que já está na pilha, fechei um ciclo.
+ * Cada filósofo espera no máximo UM garfo, então cada nó tem no máximo
+ * uma aresta de saída e o grafo é simples.
+ *
+ * Retorna 1 se encontrou ciclo alcancavel a partir de `atual`, e
  * preenche `ciclo`/`tam_ciclo` com a cadeia de espera encontrada. */
 static int dfs_ciclo(int atual, int *visitado, int *na_pilha, int *pai,
                       int *ciclo, int *tam_ciclo) {

@@ -23,6 +23,21 @@
  *
  * Compare esses números com a versão corrigida (versao_corrigida.c),
  * que deve sempre dar o resultado exato e igual em toda execução.
+ *
+ * ===================== ROTEIRO DE FALA (apresentação) =====================
+ * 1. O problema: N produtores colocam itens num buffer de tamanho fixo (5)
+ *    e N consumidores os retiram. O buffer, "in", "out" e "count" são
+ *    compartilhados entre todas as threads.
+ * 2. A causa: "count++" parece uma operação só, mas são 3 passos
+ *    (ler, somar, escrever). Se duas threads intercalam esses passos, uma
+ *    atualização se perde. Isso é uma RACE CONDITION.
+ * 3. Não é simulação: são threads reais (pthread_create) rodando em
+ *    paralelo nos núcleos da máquina. Por isso o resultado muda a cada
+ *    execução (não determinismo = assinatura da race condition).
+ * 4. Rode 2 ou 3 vezes e mostre que total_produced (esperado 80000) varia.
+ * 5. Frase de transição: "Agora vejo a mesma lógica protegida por mutex e
+ *    variáveis de condição" -> versao_corrigida.c
+ * ==========================================================================
  */
 
 #include <stdio.h>
@@ -61,7 +76,10 @@ void *producer(void *arg) {
             /* mesmo "cheio", nada impede a race de continuar abaixo */
         }
 
-        /* SEÇÃO CRÍTICA SEM PROTEÇÃO */
+        /* SEÇÃO CRÍTICA SEM PROTEÇÃO
+         * Aqui duas threads podem ler o mesmo "in" e escrever na
+         * mesma posição (um item sobrescreve o outro), e "count++" perde
+         * incrementos. Nada impede ninguém de entrar ao mesmo tempo. */
         buffer[in] = item;
         in = (in + 1) % BUFFER_SIZE;
         count++;
@@ -78,6 +96,8 @@ void *consumer(void *arg) {
     int attempts = (NUM_PRODUCERS * ITEMS_PER_PRODUCER) / NUM_CONSUMERS;
 
     for (int i = 0; i < attempts; i++) {
+        /* Buffer vazio e o consumidor segue em frente do mesmo
+         * jeito: lê lixo. Sem sincronização por condição, ninguém espera. */
         if (count <= 0) {
             underflow_events++;
         }

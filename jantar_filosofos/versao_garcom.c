@@ -11,12 +11,26 @@
  * Diferente da ordenação de recursos (que muda a ORDEM de aquisição),
  * essa solução mantém "esquerda depois direita" para todo mundo, mas
  * limita quantos podem competir ao mesmo tempo.
+ *
+ * ===================== ROTEIRO DE FALA (apresentação) =====================
+ * 1. Solução de PREVENÇÃO: o garçom é um semáforo contador inicializado em
+ *    N-1 = 4. Só 4 dos 5 filósofos disputam garfos ao mesmo tempo.
+ * 2. Por que funciona (princípio da casa dos pombos): 4 filósofos e 5
+ *    garfos => sobra pelo menos 1 garfo livre, então alguém consegue os
+ *    dois, come e libera. O ciclo completo nunca fecha.
+ * 3. Diferença para a ordenação: aqui todos continuam pegando esquerda
+ *    depois direita. Não muda a ORDEM, limita a CONCORRÊNCIA.
+ * 4. Custo: reduz um pouco o paralelismo (4 disputando), mas ainda dá para
+ *    dois comerem ao mesmo tempo.
+ * 5. Atenção: o semáforo (sem_t) é um CONTADOR e não um mutex: aqui ele
+ *    admite 4 entradas simultâneas.
+ * ==========================================================================
  */
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <pthread.h>
-#include <semaphore.h>
+#include "sem_compat.h"
 #include <unistd.h>
 
 #define NUM_FILOSOFOS 5
@@ -35,6 +49,8 @@ void *filosofo(void *arg) {
         printf("Filosofo %d esta pensando...\n", id);
         usleep(1000 + rand() % 3000);
 
+        /*  Pede permissão ao garçom. Se já há 4 disputando, o 5º
+         * espera aqui, ANTES de segurar qualquer garfo. */
         sem_wait(&garcom); /* pede permissao ao garcom para tentar comer */
 
         pthread_mutex_lock(&garfo[esquerdo]);

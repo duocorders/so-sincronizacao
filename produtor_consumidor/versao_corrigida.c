@@ -18,6 +18,22 @@
  *  - sum_produced == sum_consumed sempre.
  *  - count final sempre 0.
  *  - Rode várias vezes: o resultado é sempre o mesmo (determinístico).
+ *
+ * ===================== ROTEIRO DE FALA (apresentação) =====================
+ * Dois problemas, duas ferramentas:
+ *   - EXCLUSÃO MÚTUA   -> mutex: só uma thread mexe no buffer por vez.
+ *   - ESPERA POR CONDIÇÃO -> variáveis de condição: o produtor dorme se o
+ *     buffer está cheio, o consumidor dorme se está vazio (sem gastar CPU).
+ * Frase-chave: "O mutex protege os dados, a variável de condição coordena
+ * quem espera o quê."
+ * Perguntas prováveis:
+ *   - Por que "while" e não "if" no cond_wait? Porque a thread pode acordar
+ *     sem motivo (spurious wakeup) ou outra thread pode ter pego o item
+ *     antes. Sempre re-checa a condição ao acordar.
+ *   - Por que cond_wait recebe o mutex? Ele solta o mutex e dorme de forma
+ *     atômica; ao acordar, pega o mutex de volta.
+ *   - Alternativa clássica: 3 semáforos (empty, full e um mutex).
+ * ==========================================================================
  */
 
 #include <stdio.h>
@@ -53,7 +69,9 @@ void *producer(void *arg) {
     for (int i = 1; i <= ITEMS_PER_PRODUCER; i++) {
         int item = id * 1000000 + i;
 
+        /*  Entra na seção crítica. A partir daqui só eu mexo no buffer. */
         pthread_mutex_lock(&mutex);
+        /*  "while" e não "if": re-checa a condição toda vez que acorda. */
         while (count == BUFFER_SIZE) {
             pthread_cond_wait(&not_full, &mutex); /* dorme até haver espaço */
         }
@@ -64,6 +82,8 @@ void *producer(void *arg) {
         total_produced++;
         sum_produced += item;
 
+        /*  Acabei de colocar um item: avisa um consumidor que pode
+         * estar dormindo esperando o buffer deixar de ficar vazio. */
         pthread_cond_signal(&not_empty); /* acorda um consumidor */
         pthread_mutex_unlock(&mutex);
     }
@@ -86,6 +106,8 @@ void *consumer(void *arg) {
             pthread_cond_wait(&not_empty, &mutex); /* dorme até haver item */
         }
 
+        /*  Condição de término: sem itens E sem produtores ativos.
+         * Sem isso, os consumidores dormiriam para sempre no final. */
         if (count == 0 && producers_active == 0) {
             /* Não há mais nada e ninguém vai produzir mais nada: encerra. */
             pthread_mutex_unlock(&mutex);

@@ -21,12 +21,28 @@
  * espera do leitor" impressos no final com os da versão
  * prioridade_leitor.c — é exatamente esse contraste que vale a pena
  * mostrar na apresentação.
+ *
+ * ===================== ROTEIRO DE FALA (apresentação) =====================
+ * 1. Mesmo problema da versão anterior, com a regra invertida: assim que um
+ *    escritor quer escrever, NENHUM leitor novo entra. Leitores que já estão
+ *    lendo terminam, o escritor entra, e só então os leitores voltam.
+ * 2. O mecanismo novo é o PORTÃO "read_try": o escritor o fecha e o leitor
+ *    precisa passar por ele antes de entrar. write_count (protegido por
+ *    mutex2) diz quando o primeiro escritor fecha e o último abre.
+ * 3. Resultado: o escritor para de sofrer starvation, mas agora os LEITORES
+ *    podem esperar mais. Mostre os dois tempos médios no final e compare com
+ *    prioridade_leitor.c.
+ * Frase-chave: "Troquei quem sofre starvation. Não eliminei o problema,
+ * escolhi quem paga o preço."
+ * Pergunta provável: existe solução sem starvation? Sim, uma versão "justa"
+ * (fair), com fila FIFO, mas ela reduz o paralelismo.
+ * ==========================================================================
  */
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <pthread.h>
-#include <semaphore.h>
+#include "sem_compat.h"
 #include <unistd.h>
 #include <time.h>
 
@@ -63,6 +79,9 @@ void *reader(void *arg) {
     for (int r = 0; r < ROUNDS; r++) {
         double t_pedido = agora_ms();
 
+        /*  O portão: se há escritor querendo entrar, o leitor
+         * fica parado aqui, ANTES de tentar ler. É isso que dá a
+         * prioridade ao escritor. */
         sem_wait(&read_try);   /* bloqueado aqui se houver escritor ativo/esperando */
         sem_wait(&mutex1);
         read_count++;
@@ -102,6 +121,9 @@ void *writer(void *arg) {
         sem_wait(&mutex2);
         write_count++;
         if (write_count == 1) {
+            /*  O primeiro escritor fecha o portão para todos os
+             * leitores novos. Escritores seguintes não precisam fechar de
+             * novo. */
             sem_wait(&read_try); /* barra novos leitores a partir de agora */
         }
         sem_post(&mutex2);
@@ -122,6 +144,7 @@ void *writer(void *arg) {
         sem_wait(&mutex2);
         write_count--;
         if (write_count == 0) {
+            /*  O último escritor reabre o portão. */
             sem_post(&read_try); /* libera leitores de novo */
         }
         sem_post(&mutex2);
