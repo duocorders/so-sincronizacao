@@ -80,16 +80,19 @@ enum Versao: String, CaseIterable, Identifiable, Hashable {
 
 // MARK: - Simulação observável
 
+/// Lista de passos que a tela anima. Vem do motor simulado (com semente)
+/// ou do trace de uma execução real do binário C.
 @Observable
 final class Simulacao {
     let versao: Versao
-    private(set) var cenario: Cenario
+    private let cenario: Cenario?
     private(set) var passos: [Snapshot] = []
     var semente: UInt64
     var indice = 0
     var tocando = false
     var velocidade: Double = 2.0
 
+    /// Simulação determinística em Swift.
     init(versao: Versao, semente: UInt64 = 1) {
         self.versao = versao
         self.semente = semente
@@ -97,14 +100,30 @@ final class Simulacao {
         gerar()
     }
 
+    /// Replay de uma execução real (passos vindos do trace do programa C).
+    init(versao: Versao, passos: [Snapshot]) {
+        self.versao = versao
+        self.semente = 0
+        self.cenario = nil
+        self.passos = passos
+    }
+
+    var ehReal: Bool { cenario == nil }
     var atual: Snapshot { passos[indice] }
     var noFim: Bool { indice == passos.count - 1 }
     var ultimo: Snapshot { passos[passos.count - 1] }
 
     func gerar() {
+        guard let cenario else { return }
         passos = Executor.executar(cenario, semente: semente)
         indice = 0
         tocando = false
+    }
+
+    func carregar(_ novos: [Snapshot], tocar: Bool) {
+        passos = novos
+        indice = 0
+        tocando = tocar && novos.count > 1
     }
 
     func novaSemente() {
@@ -117,6 +136,6 @@ final class Simulacao {
     func reiniciar() { indice = 0; tocando = false }
     func irParaFim() { indice = passos.count - 1; tocando = false }
 
-    func status(_ t: Int) -> String { Executor.status(atual.world, t, cenario.programas) }
-    func bloqueada(_ t: Int) -> Bool { Executor.bloqueada(atual.world, t, cenario.programas) }
+    func status(_ t: Int) -> String { atual.statusThreads.indices.contains(t) ? atual.statusThreads[t] : "" }
+    func bloqueada(_ t: Int) -> Bool { atual.bloqueadas.contains(t) }
 }

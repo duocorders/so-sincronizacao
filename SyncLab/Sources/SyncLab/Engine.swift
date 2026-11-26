@@ -108,6 +108,8 @@ struct Snapshot {
     var ciclo: [Int]
     var travado: Bool      // nenhuma thread pode avançar e nem todas terminaram
     var concluido: Bool    // todas terminaram
+    var statusThreads: [String] = []
+    var bloqueadas: Set<Int> = []
 
     var deadlock: Bool { travado && !ciclo.isEmpty }
 }
@@ -215,7 +217,9 @@ enum Executor {
         let todasFim = w.threads.allSatisfy(\.terminou)
         let travado = !todasFim && !w.threads.indices.contains { executavel(w, $0, progs) }
         return Snapshot(world: w, ator: ator, texto: texto, linhaC: c, arestas: arestas,
-                        ciclo: encontrarCiclo(arestas), travado: travado, concluido: todasFim)
+                        ciclo: encontrarCiclo(arestas), travado: travado, concluido: todasFim,
+                        statusThreads: w.threads.indices.map { status(w, $0, progs) },
+                        bloqueadas: Set(w.threads.indices.filter { bloqueada(w, $0, progs) }))
     }
 
     /// Cada thread espera no máximo um recurso, então basta seguir as arestas.

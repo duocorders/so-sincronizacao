@@ -39,6 +39,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <pthread.h>
+#include "trace.h"
 
 #define BUFFER_SIZE        5
 #define NUM_PRODUCERS      4
@@ -73,7 +74,9 @@ void *producer(void *arg) {
         pthread_mutex_lock(&mutex);
         /*  "while" e não "if": re-checa a condição toda vez que acorda. */
         while (count == BUFFER_SIZE) {
+            TRACE("DORME P%d not_full", id);
             pthread_cond_wait(&not_full, &mutex); /* dorme até haver espaço */
+            TRACE("ACORDA P%d", id);
         }
 
         buffer[in] = item;
@@ -81,6 +84,7 @@ void *producer(void *arg) {
         count++;
         total_produced++;
         sum_produced += item;
+        TRACE("PUT P%d %d %d %d", id, (in + BUFFER_SIZE - 1) % BUFFER_SIZE, item, count);
 
         /*  Acabei de colocar um item: avisa um consumidor que pode
          * estar dormindo esperando o buffer deixar de ficar vazio. */
@@ -90,6 +94,7 @@ void *producer(void *arg) {
 
     pthread_mutex_lock(&mutex);
     producers_active--;
+    TRACE("FIM P%d", id);
     if (producers_active == 0) {
         pthread_cond_broadcast(&not_empty); /* acorda todos os consumidores */
     }
@@ -99,11 +104,16 @@ void *producer(void *arg) {
 }
 
 void *consumer(void *arg) {
+    static int proximo_consumidor = 0;
+    int cid = __sync_add_and_fetch(&proximo_consumidor, 1); /* só identifica a thread no trace */
+    (void)cid;
     (void)arg;
     while (1) {
         pthread_mutex_lock(&mutex);
         while (count == 0 && producers_active > 0) {
+            TRACE("DORME C%d not_empty", cid);
             pthread_cond_wait(&not_empty, &mutex); /* dorme até haver item */
+            TRACE("ACORDA C%d", cid);
         }
 
         /*  Condição de término: sem itens E sem produtores ativos.
@@ -111,6 +121,7 @@ void *consumer(void *arg) {
         if (count == 0 && producers_active == 0) {
             /* Não há mais nada e ninguém vai produzir mais nada: encerra. */
             pthread_mutex_unlock(&mutex);
+            TRACE("FIM C%d", cid);
             break;
         }
 
@@ -119,6 +130,7 @@ void *consumer(void *arg) {
         count--;
         total_consumed++;
         sum_consumed += item;
+        TRACE("GET C%d %d %d %d", cid, (out + BUFFER_SIZE - 1) % BUFFER_SIZE, item, count);
 
         pthread_cond_signal(&not_full); /* acorda um produtor */
         pthread_mutex_unlock(&mutex);
