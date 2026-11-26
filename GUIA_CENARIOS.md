@@ -6,34 +6,24 @@ Para explicar ao professor: **o que acontece em cada execução, o que aparece n
 
 ## 0. Como o app funciona por baixo (vale para todos)
 
-### Dois modos
-| Modo | O que é | Tamanho |
-|---|---|---|
-| **Simulação** | O motor ([Engine.swift](SyncLab/Sources/SyncLab/Engine.swift)) transforma cada thread num programa de **instruções atômicas**. A cada passo, um **escalonador aleatório com semente** escolhe UMA thread que pode rodar e executa UMA instrução dela. | Números pequenos para caber na tela (5 filósofos, 2 produtores + 2 consumidores, 4 leitores + 2 escritores). |
-| **Execução real** | O app roda o **binário C de verdade** (`bin/...`) com pthreads do macOS. O C imprime eventos `@@ ...` ([include/trace.h](include/trace.h)), o app lê esse *trace* ([TraceReal.swift](SyncLab/Sources/SyncLab/TraceReal.swift)) e anima na mesma tela. | Números do C (ex.: 80 000 itens, 4P+4C, 6 leitores + 3 escritores). |
+### Um modo só: execução real
+O app roda o **binário C de verdade** (`bin/...`), com pthreads do macOS. Nada é simulado.
 
-🗣 "A simulação é para **entender**: eu controlo a ordem das threads e vejo cada instrução. A execução real é para **provar**: são threads do sistema operacional, e a tela só reproduz o que elas fizeram."
+1. Ao clicar em **Rodar programa C**, o app roda `make bin/<programa>` (recompila se o `.c` mudou) e depois `./bin/<programa>`.
+2. Ele liga a variável `SYNCLAB_TRACE=1`. Com ela, cada thread imprime uma linha `@@ ...` a cada coisa importante que faz, por exemplo `@@ PEGA F2 2` ou `@@ ESPERA F2 3` ([include/trace.h](include/trace.h)).
+3. O app lê essas linhas ([TraceReal.swift](SyncLab/Sources/SyncLab/TraceReal.swift)) e, a cada evento, guarda uma "foto": quem segura cada garfo, quem espera o quê, quem está bloqueado.
+4. Quando o programa termina, a tela **reproduz** as fotos na ordem em que as threads fizeram as coisas.
 
-### Por que "instrução atômica"?
-Uma instrução atômica não pode ser interrompida no meio. Bugs de concorrência acontecem **entre** instruções. Por isso o `count++` da versão quebrada vira 3 instruções (ler, somar, escrever): é exatamente onde o escalonador pode trocar de thread.
+🗣 "São threads do sistema operacional. A tela só reproduz o que elas fizeram, porque ao vivo seria rápido demais para ver."
 
-### O que o motor modela
-| Operação | Equivale em C | Comportamento |
-|---|---|---|
-| `wait(s)` | `sem_wait` / `pthread_mutex_lock` | Se o valor é 0, a thread **bloqueia** |
-| `post(s)` | `sem_post` / `pthread_mutex_unlock` | Incrementa e libera quem espera |
-| `condWait` | `pthread_cond_wait` | **Solta o mutex**, dorme na fila da condição; ao acordar, readquire o mutex (são 2 passos) |
-| `signal` | `pthread_cond_signal` | Acorda uma thread da fila da condição |
-| `await` | barreira / espera ocupada | Fica parado até a condição valer |
+### Por que rodar de novo pode dar uma ordem diferente?
+Quem decide qual thread roda em cada momento é o **escalonador do sistema operacional**, e ele não é previsível. Por isso a ordem dos eventos muda de uma execução para outra. Na Produtor-Consumidor quebrada, até os totais mudam: é a assinatura da race condition.
 
-### Como ele detecta deadlock
-A cada passo o motor verifica:
-- **Travado** = nem todas terminaram **e** nenhuma consegue avançar.
-- Monta um **grafo de espera**: aresta A → B se A está bloqueada num recurso que B segura.
-- **Deadlock** = travado **e** existe ciclo nesse grafo.
-
-### Semente
-É o número que alimenta o escalonador aleatório. **Mesma semente = mesma intercalação, sempre.** Torna reproduzível um bug que no mundo real é não determinístico.
+### Como o app desenha o deadlock
+- Cada evento `ESPERA Fi g` diz que o filósofo `i` quer o garfo `g`; `PEGA Fi g` diz que conseguiu.
+- Se o garfo que ele quer está com outro filósofo, o app desenha a seta **i → dono** (aresta do **grafo de espera**).
+- Se as setas fecham um **ciclo**, é espera circular.
+- Quem declara o deadlock é o **próprio programa C**: o monitor (por timeout) ou o detector (por ciclo). O app só lê essa mensagem na saída.
 
 ---
 
@@ -41,21 +31,21 @@ A cada passo o motor verifica:
 
 | Região | O que mostra | Por quê |
 |---|---|---|
-| **Faixa colorida no topo** | Vermelha: `DEADLOCK: espera circular F0 → F1 → … → F0`. Laranja: `TRAVADO` ou "terminou mas count errado". Verde: concluído com sucesso e o resumo. | O veredito da execução em uma linha |
-| **Chip na toolbar** | Passo i/N · Executando · Concluído · Travado · Deadlock · Rodando programa C | Estado atual |
-| **Card "Como funciona / Resultado esperado / O que observar"** | O algoritmo, a previsão e onde olhar | Falar a previsão antes, mostrar que aconteceu depois |
-| **"Agora: X está no comando"** | Qual thread o escalonador escolheu neste passo | Mostra que o SO intercala as threads |
-| **Painel "Passo i de N"** | A descrição em português + **a linha de C** que acabou de rodar + o arquivo `.c` | Liga a animação ao código real |
-| **Threads** | Bolinha: azul = rodou agora, verde = pode rodar, vermelha = bloqueada, cinza = terminou. Texto de status. `reg=` (registrador). ⏳N = passos bloqueada | Estado de cada thread |
-| **Log / Eventos (trace)** | Histórico de todos os passos `#i` | Dá para reconstruir a execução |
-| **Saída do programa C** (só no modo real) | O `printf` do binário | Prova que o programa rodou de verdade |
+| **Faixa colorida no topo** | Vermelha: `DEADLOCK: espera circular F0 → F1 → … → F0`. Laranja: "terminou mas count errado". Verde: concluído com sucesso e o resumo. | O veredito da execução em uma linha |
+| **Chip na toolbar** | Pronto para rodar · Rodando programa C · Reproduzindo · Evento i/N · Concluído · Deadlock | Estado atual |
+| **Card "Como funciona / O que deve acontecer / O que observar"** | O algoritmo, a previsão e onde olhar | Falar a previsão antes, mostrar que aconteceu depois |
+| **"X está no comando"** | Qual thread emitiu o evento atual | Mostra que o SO intercala as threads |
+| **Painel "Evento i de N"** | A descrição em português + **a linha de C** correspondente + o arquivo `.c` | Liga a animação ao código real |
+| **Threads** | Bolinha: azul = emitiu o evento atual, verde = livre, vermelha = bloqueada, cinza = terminou. ⏳N = eventos que passou bloqueada | Estado de cada thread |
+| **Saída do programa C** | O `printf` do binário (deadlock em vermelho, sucesso em verde) | Prova que o programa rodou de verdade |
+| **Eventos (trace)** | Histórico de todos os eventos `#i` | Dá para reconstruir a execução |
 
 ---
 
 ## 2. Jantar dos Filósofos
 
 ### Cenário
-5 filósofos (F0–F4) numa mesa redonda, 5 garfos (0–4). O filósofo **i** usa o garfo **i** (esquerda) e o **(i+1) % 5** (direita). Cada garfo é um **mutex** (só um dono). Na simulação cada um come 3 vezes (6 vezes no Grafo).
+5 filósofos (F0–F4) numa mesa redonda, 5 garfos (0–4). O filósofo **i** usa o garfo **i** (esquerda) e o **(i+1) % 5** (direita). Cada garfo é um **mutex** (só um dono). No Deadlock e no Grafo cada um tentaria comer 3 vezes; no Garçom e na Ordenação, 5 vezes.
 
 Ciclo de cada filósofo: `pensar → fica com fome → pega garfo 1 → pega garfo 2 → comer → devolve os dois → repete`.
 
@@ -78,25 +68,31 @@ Ciclo de cada filósofo: `pensar → fica com fome → pega garfo 1 → pega gar
 ### 2.1 Deadlock (vermelho) — `versao_deadlock.c`
 **Processo, passo a passo:**
 1. Cada filósofo pensa e fica com fome.
-2. `pthread_mutex_lock(&garfo[i])` → pega o garfo **esquerdo**.
-3. `pthread_barrier_wait(&barreira)` → espera **todos os 5** pegarem o esquerdo. (Truque didático para o deadlock acontecer **sempre**; o bug real é só a ordem esquerda → direita.)
-4. Barreira liberada → `pthread_mutex_lock(&garfo[(i+1)%5])` tenta o **direito**, que está com o vizinho.
-5. Todos bloqueiam. Ninguém solta nada.
+2. `pthread_barrier_wait(&barreira_partida)` → espera os 5 chegarem, para todos começarem juntos.
+3. `pthread_mutex_lock(&garfo[i])` → pega o garfo **esquerdo**.
+4. `usleep(200000)` → pausa curta para dar tempo de **todos** pegarem o esquerdo.
+5. `pthread_mutex_lock(&garfo[(i+1)%5])` → tenta o **direito**, que está com o vizinho.
+6. Todos bloqueiam. Ninguém solta nada.
 
-**Na tela:** os 5 ficam vermelhos, cada um com um garfo, setas vermelhas F0 → F1 → F2 → F3 → F4 → F0, faixa **DEADLOCK**, as 4 condições acesas, 🍝0.
-**No modo real:** uma thread monitora o progresso. Se ninguém termina em 4 s, ela imprime "DEADLOCK DETECTADO após 4 segundos sem progresso!" e a cadeia circular, e encerra o programa. Isso é detecção por **timeout** (suspeita); a versão Grafo faz a detecção por **ciclo** (prova).
+A barreira e a pausa só existem na 1ª refeição. São um truque para o deadlock aparecer **sempre** na demonstração; o bug real é só a ordem esquerda → direita.
+
+**Como sai do travamento:** uma thread `monitor` confere a cada 0,5 s se todos terminaram. Se em 4 s ninguém terminou, ela imprime "DEADLOCK DETECTADO após 4 segundos sem progresso!" e o estado de cada filósofo, e chama `exit(1)`: o processo morre e o SO libera os mutex. Isso é detecção por **timeout** (suspeita); a versão Grafo faz a detecção por **ciclo** (prova).
+
+**Na tela:** os 5 ficam vermelhos, cada um com um garfo, setas vermelhas F0 → F1 → F2 → F3 → F4 → F0, faixa **DEADLOCK**, as 4 condições acesas, 🍝0. A saída do C mostra a mensagem do monitor em vermelho.
 
 🗣 "Cada um segura a esquerda e espera a direita, que está com o vizinho. Ninguém solta: é a espera circular."
 
 ### 2.2 Grafo (detecção) — `versao_deadlock_grafo.c`
-**Processo:** a mesma estratégia (esquerda e depois direita). **Na simulação não há barreira**, então quem decide a ordem é o escalonador. (No C real, a 1ª refeição ainda usa uma barreira para forçar o ciclo; a novidade do C é a *detecção* por grafo.) Paralelamente, o programa monta o **grafo de espera** e procura um ciclo.
-- Às vezes um filósofo pega os dois garfos antes de o vizinho pegar um, e todos comem.
-- Às vezes os 5 pegam a esquerda "ao mesmo tempo" e surge o ciclo.
+**Processo:** o mesmo erro (esquerda e depois direita) e o mesmo empurrão na 1ª refeição (barreira + pausa). A novidade é **como se detecta**:
+1. O programa guarda `dono[g]` (quem segura o garfo `g`) e `esperando_por[i]` (qual garfo o filósofo `i` quer).
+2. Cada filósofo tenta o garfo com `pthread_mutex_trylock` em loop. Assim ele nunca "some" dormindo dentro do `lock`, e o que ele espera fica sempre anotado.
+3. Uma thread `detector`, a cada 200 ms, monta o **grafo de espera** (A → B = A espera um garfo que B segura) e roda uma **busca em profundidade (DFS)** procurando um ciclo.
+4. Achou o ciclo: imprime a cadeia e chama `exit(1)`.
 
-**Na tela:** clique **Nova execução** (troca a semente) até ver os dois desfechos: verde "todos comeram" ou vermelho com o ciclo.
-**No real:** imprime "Filósofo 1 espera pelo garfo que Filósofo 0 segura …" e "essa cadeia fecha um ciclo → espera circular provada".
+**Na tela:** igual ao Deadlock: setas vermelhas em círculo e faixa **DEADLOCK**.
+**Saída do C:** "Filósofo 0 espera pelo garfo que Filósofo 1 segura", … , "Filósofo 4 espera pelo garfo que Filósofo 0 segura" e "essa cadeia fecha um ciclo → espera circular provada".
 
-🗣 "O deadlock depende da intercalação: nem sempre acontece, e é por isso que é perigoso. Timeout é só suspeita. **Ciclo no grafo é prova.**"
+🗣 "Timeout é só suspeita: um programa lento não é um programa travado. **Ciclo no grafo é prova.**"
 
 ### 2.3 Garçom (verde) — `versao_garcom.c`
 **Processo:**
@@ -122,7 +118,7 @@ Ciclo de cada filósofo: `pensar → fica com fome → pega garfo 1 → pega gar
 ## 3. Produtor-Consumidor
 
 ### Cenário
-Buffer circular de **5 posições**. Produtores (P) colocam itens, consumidores (C) retiram. Compartilham `buffer[]`, `in`, `out` e `count`. Simulação: 2P + 2C, 4 itens cada. Item 11, 12… = do P0; 21, 22… = do P1.
+Buffer circular de **5 posições**. Produtores (P) colocam itens, consumidores (C) retiram. Compartilham `buffer[]`, `in`, `out` e `count`. No C: 4 produtores (P1–P4) e 4 consumidores (C1–C4), 20 000 itens por produtor = **80 000** no total. A tela anima só os **primeiros 400 eventos**; o resultado completo está na saída do C.
 
 ### Tela
 - **Faixa Produtores** (laranja) em cima, **Consumidores** (verde-água) embaixo, com o estado de cada thread.
@@ -132,10 +128,9 @@ Buffer circular de **5 posições**. Produtores (P) colocam itens, consumidores 
   - `count` = o que a variável diz.
   - `posições ocupadas` = o que realmente está no buffer.
   - **Devem ser iguais.** `count` fica **vermelho** quando divergem.
-  - `produzidos`, `consumidos`, `esperado no total` (8).
-  - `atualizações perdidas` (só na quebrada).
-- **Só na corrigida**: `mutex com P0` / `mutex livre` 🔒, e as filas 💤 `not_full: …` e `not_empty: …` (quem está dormindo em cada condição).
-- **`reg=N`** amarelo na lista de threads = o valor que a thread leu de `count` e **ainda vai escrever**.
+  - `produzidos`, `consumidos`, `esperado no total` (80 000).
+  - `atualizações perdidas` (só na quebrada): quando o `count` que a thread imprimiu não bate com produzidos − consumidos.
+- **Só na corrigida**: as filas 💤 `not_full: …` e `not_empty: …` (quem está dormindo em cada condição).
 
 ### 3.1 Quebrada (vermelho) — `versao_quebrada.c`
 **Processo do produtor (sem nenhum lock):**
@@ -150,19 +145,15 @@ Buffer circular de **5 posições**. Produtores (P) colocam itens, consumidores 
 
 O consumidor faz o espelho: lê `buffer[out]`, avança `out` e faz `count--` nas mesmas 3 etapas.
 
-**Onde quebra (o roteiro para mostrar):**
-1. P0 lê `count = 2` → aparece `reg=2`.
-2. O escalonador troca para C0, que lê `count = 2` → `reg=2`.
-3. P0 escreve 3. C0 escreve 1.
-4. O resultado deveria ser 2. O log mostra **"⚠️ count já era 3: uma atualização foi PERDIDA"**, `count` fica vermelho e `atualizações perdidas` sobe.
+**Onde quebra:**
+1. P1 lê `count = 2` para um registrador.
+2. O SO troca para C1, que também lê `count = 2`.
+3. P1 escreve 3. C1 escreve 1.
+4. O certo seria 2: uma atualização foi **perdida**.
 
-Outros sintomas que podem aparecer:
-- `count` negativo, com aviso "impossível".
-- Dois produtores escrevendo na mesma posição (`in` lido igual), o que perde um item.
-- Travar, porque a espera ocupada confia num `count` errado.
+Também podem acontecer dois produtores escrevendo na mesma posição (leram o mesmo `in`), o que perde um item.
 
-**Faixa final** laranja: "Terminou, mas count = X (deveria ser 0): N atualizações perdidas".
-**Real:** com 80 000 itens os totais saem errados e **mudam a cada execução** (`overflow_events`, `underflow_events`).
+**Saída do C:** com 80 000 itens os totais saem errados (`INCONSISTENTE!`, `NAO BATE`), o `count` final não é 0, e os números **mudam a cada execução**. Rode duas ou três vezes para mostrar.
 
 🗣 "`count++` parece uma operação, mas são três. Se a troca de thread cai no meio, uma escrita apaga a outra. Esse não determinismo é a assinatura da race condition."
 
@@ -185,11 +176,9 @@ O consumidor é simétrico: espera em `not_empty`, retira e sinaliza `not_full`.
 | `while` em vez de `if` | *Spurious wakeup*, e outra thread pode ter pego o item antes |
 
 **Na tela:**
-- O ícone do mutex mostra o dono.
-- As outras threads ficam vermelhas **"esperando mutex"**.
 - Com o buffer cheio, o produtor aparece em 💤 `not_full`; com o buffer vazio, o consumidor aparece em 💤 `not_empty`.
 - `count` = posições ocupadas **sempre**.
-- Faixa verde: "8 itens consumidos, count = 0".
+- Faixa verde ao final.
 
 **Real:** `TOTAL_PRODUZIDO=80000 TOTAL_CONSUMIDO=80000` com somas iguais, idêntico em toda execução.
 
@@ -200,15 +189,15 @@ O consumidor é simétrico: espera em `not_empty`, retira e sinaliza `not_full`.
 ## 4. Leitores-Escritores
 
 ### Cenário
-Um **dado compartilhado**. Vários leitores podem ler **juntos**; um escritor precisa de acesso **exclusivo** (nem leitor, nem outro escritor). Simulação: 4 leitores (L0–L3) + 2 escritores (E0–E1), 2 rodadas cada.
+Um **dado compartilhado**. Vários leitores podem ler **juntos**; um escritor precisa de acesso **exclusivo** (nem leitor, nem outro escritor). No C: 6 leitores (L1–L6) + 3 escritores (E1–E3).
 
 ### Tela
 - **Caixa "Dado compartilhado"**: mostra quem está dentro. **Azul** = leitores lendo (vários). **Roxo** = um escritor escrevendo. "vazio" = ninguém.
 - **`read_count`** = quantos leitores estão dentro. **`write_count`** (só prioridade escritor) = escritores querendo entrar.
-- **`violações = 0`**: o app confere a cada passo se houve leitor com escritor, ou dois escritores juntos. Se acontecesse, ficaria vermelho. **Tem que ser 0 sempre**, e essa é a prova de corretude.
+- **`violações = 0`**: o app confere a cada evento se houve leitor com escritor, ou dois escritores juntos. Se acontecesse, ficaria vermelho. **Tem que ser 0 sempre**, e essa é a prova de corretude.
 - **Fila de espera (bloqueados)** = quem está travado num semáforo agora.
 - **Fora** = quem não está acessando.
-- **⏳N** nas threads = passos que ficou bloqueada → mede a **espera/inanição**.
+- **⏳N** nas threads = eventos que passou bloqueada → mede a **espera/inanição**.
 
 ### 4.1 Prioridade leitor — `prioridade_leitor.c`
 Semáforos: `mutex` (protege `read_count`) e `wrt` (acesso exclusivo ao dado).
@@ -265,4 +254,4 @@ Semáforos: `mutex1` (protege `read_count`), `mutex2` (protege `write_count`), `
 **Provas de corretude** (para citar):
 - `make test` → 26/26, incluindo o controle negativo (as versões com deadlock **precisam** travar).
 - `make tsan` → ThreadSanitizer sem data race.
-- `swift test` → 9/9.
+- `swift test` → roda os binários C reais e confere a leitura do trace.

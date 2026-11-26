@@ -1,7 +1,7 @@
 import Foundation
 
 /// Converte os eventos "@@ ..." emitidos pelos programas C (include/trace.h)
-/// nos mesmos `Snapshot`s que a simulação usa, para animar a execução real.
+/// em `Snapshot`s (uma foto do estado por evento) que a tela anima.
 struct TraceReal {
     let versao: Versao
     private var w: World
@@ -16,13 +16,13 @@ struct TraceReal {
         var nomes: [String]
         switch versao.problema {
         case .filosofos:
-            var sems = (0..<Cenarios.numFilosofos).map { (nome: "garfo[\($0)]", valor: 1, binario: true) }
-            sems.append((nome: "garcom", valor: Cenarios.numFilosofos - 1, binario: false))
+            var sems = (0..<ProgramaC.numFilosofos).map { (nome: "garfo[\($0)]", valor: 1, binario: true) }
+            sems.append((nome: "garcom", valor: ProgramaC.numFilosofos - 1, binario: false))
             w = World(semaforos: sems)
-            nomes = (0..<Cenarios.numFilosofos).map { "F\($0)" }
+            nomes = (0..<ProgramaC.numFilosofos).map { "F\($0)" }
         case .produtorConsumidor:
             w = World(semaforos: [(nome: "mutex", valor: 1, binario: true)], condicoes: ["not_full", "not_empty"])
-            w.arrays["buffer"] = Array(repeating: 0, count: Cenarios.bufferSize)
+            w.arrays["buffer"] = Array(repeating: 0, count: ProgramaC.tamanhoBuffer)
             w["esperado"] = 80_000
             nomes = (1...4).map { "P\($0)" } + (1...4).map { "C\($0)" }
         case .leitoresEscritores:
@@ -37,7 +37,7 @@ struct TraceReal {
             case "L": "leitor"
             default: "escritor"
             }
-            w.threads.append(ThreadState(id: i, nome: n, papel: papel, prog: 0, fase: papel == "filosofo" ? "pensando" : "fora"))
+            w.threads.append(ThreadState(id: i, nome: n, papel: papel, fase: papel == "filosofo" ? "pensando" : "fora"))
             indicePorNome[n] = i
         }
         registrar(ator: nil, texto: "Programa C iniciado: \(nomes.count) threads reais (pthreads).", c: "./bin/\(versao.binario)")
@@ -81,19 +81,19 @@ struct TraceReal {
             registrar(ator: t, texto: "\(nome) come (refeição \(w.threads[t].regs["refeicoes"]!)).", c: "comer();")
         case "GARCOM_ESPERA":
             esperandoGarcom.insert(t)
-            registrar(ator: t, texto: "\(nome) pede permissão ao garçom (vagas: \(w.sems[Cenarios.garcomSem])).", c: "sem_wait(&garcom);")
+            registrar(ator: t, texto: "\(nome) pede permissão ao garçom (vagas: \(w.sems[ProgramaC.indiceGarcom])).", c: "sem_wait(&garcom);")
         case "GARCOM_ENTRA":
             esperandoGarcom.remove(t)
-            w.sems[Cenarios.garcomSem] -= 1
+            w.sems[ProgramaC.indiceGarcom] -= 1
             registrar(ator: t, texto: "Garçom deixa \(nome) tentar comer.", c: "sem_wait(&garcom);")
         case "GARCOM_SAI":
-            w.sems[Cenarios.garcomSem] += 1
+            w.sems[ProgramaC.indiceGarcom] += 1
             registrar(ator: t, texto: "\(nome) libera a vaga do garçom.", c: "sem_post(&garcom);")
 
         // Produtor-Consumidor
         case "PUT" where n.count == 3:
             w.arrays["buffer"]![n[0]] = n[1]
-            w["in"] = (n[0] + 1) % Cenarios.bufferSize
+            w["in"] = (n[0] + 1) % ProgramaC.tamanhoBuffer
             w["produzidos"] += 1
             w.threads[t].fase = "produzindo"
             atualizarCount(n[2])
@@ -101,7 +101,7 @@ struct TraceReal {
                       c: "buffer[in] = item; in = (in + 1) % BUFFER_SIZE; count++;")
         case "GET" where n.count == 3:
             w.arrays["buffer"]![n[0]] = 0
-            w["out"] = (n[0] + 1) % Cenarios.bufferSize
+            w["out"] = (n[0] + 1) % ProgramaC.tamanhoBuffer
             w["consumidos"] += 1
             w.threads[t].fase = "consumindo"
             atualizarCount(n[2])
@@ -179,7 +179,7 @@ struct TraceReal {
     private func bloqueadas() -> Set<Int> {
         var b = Set<Int>()
         for (t, g) in esperandoGarfo where w.semDono[g] != nil && w.semDono[g] != t { b.insert(t) }
-        if !w.sems.isEmpty, versao == .jfGarcom, w.sems[Cenarios.garcomSem] == 0 { b.formUnion(esperandoGarcom) }
+        if !w.sems.isEmpty, versao == .jfGarcom, w.sems[ProgramaC.indiceGarcom] == 0 { b.formUnion(esperandoGarcom) }
         for th in w.threads where th.cvEspera != nil { b.insert(th.id) }
         b.formUnion(aguardando)
         return b
@@ -202,7 +202,7 @@ struct TraceReal {
             return th.fase == "fora" ? "fora" : th.fase
         }
         return Snapshot(world: w, ator: ator, texto: texto, linhaC: c, arestas: arestas,
-                        ciclo: Executor.encontrarCiclo(arestas), travado: false,
+                        ciclo: GrafoEspera.encontrarCiclo(arestas), travado: false,
                         concluido: w.threads.allSatisfy(\.terminou),
                         statusThreads: status, bloqueadas: b)
     }

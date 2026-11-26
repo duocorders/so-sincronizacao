@@ -58,8 +58,8 @@ enum Versao: String, CaseIterable, Identifiable, Hashable {
 
     var resumo: String {
         switch self {
-        case .jfDeadlock: "Todos pegam o garfo esquerdo e depois o direito. Uma barreira força a intercalação ruim: o deadlock acontece sempre."
-        case .jfGrafo: "Mesma estratégia, sem barreira. O escalonador decide; o grafo de espera prova o deadlock quando surge um ciclo. Troque a semente."
+        case .jfDeadlock: "Todos pegam o garfo esquerdo e depois o direito. O programa trava sempre; um monitor acusa o deadlock por timeout (4 s) e encerra."
+        case .jfGrafo: "Mesmo erro, mas o deadlock é detectado com prova: uma thread monta o grafo de espera e acha o ciclo."
         case .jfGarcom: "Um garçom (semáforo com N−1 vagas) impede que os 5 se sentem juntos: a espera circular nunca se fecha."
         case .jfOrdenacao: "Cada um pega primeiro o garfo de menor número. A ordem global de recursos impede o ciclo."
         case .pcQuebrada: "Sem mutex: count++ e count-- são ler/somar/escrever e se intercalam. Atualizações se perdem."
@@ -78,57 +78,41 @@ enum Versao: String, CaseIterable, Identifiable, Hashable {
     }
 }
 
-// MARK: - Simulação observável
+// MARK: - Números dos programas C
 
-/// Lista de passos que a tela anima. Vem do motor simulado (com semente)
-/// ou do trace de uma execução real do binário C.
+/// Tamanhos usados pelos programas C (precisam bater com os #define dos .c).
+enum ProgramaC {
+    static let numFilosofos = 5      // NUM_FILOSOFOS
+    static let indiceGarcom = 5      // posição do semáforo do garçom em World.sems (depois dos 5 garfos)
+    static let tamanhoBuffer = 5     // BUFFER_SIZE
+}
+
+// MARK: - Reprodução da execução real
+
+/// Lista de passos que a tela anima. Cada passo é um evento que o programa C
+/// real emitiu (ver TraceReal). Os controles só navegam por esses eventos:
+/// nada é inventado ou simulado.
 @Observable
-final class Simulacao {
+final class Reproducao {
     let versao: Versao
-    private let cenario: Cenario?
-    private(set) var passos: [Snapshot] = []
-    var semente: UInt64
+    private(set) var passos: [Snapshot]
     var indice = 0
     var tocando = false
     var velocidade: Double = 2.0
 
-    /// Simulação determinística em Swift.
-    init(versao: Versao, semente: UInt64 = 1) {
-        self.versao = versao
-        self.semente = semente
-        self.cenario = Cenarios.criar(versao)
-        gerar()
-    }
-
-    /// Replay de uma execução real (passos vindos do trace do programa C).
     init(versao: Versao, passos: [Snapshot]) {
         self.versao = versao
-        self.semente = 0
-        self.cenario = nil
         self.passos = passos
     }
 
-    var ehReal: Bool { cenario == nil }
     var atual: Snapshot { passos[indice] }
     var noFim: Bool { indice == passos.count - 1 }
     var ultimo: Snapshot { passos[passos.count - 1] }
-
-    func gerar() {
-        guard let cenario else { return }
-        passos = Executor.executar(cenario, semente: semente)
-        indice = 0
-        tocando = false
-    }
 
     func carregar(_ novos: [Snapshot], tocar: Bool) {
         passos = novos
         indice = 0
         tocando = tocar && novos.count > 1
-    }
-
-    func novaSemente() {
-        semente = UInt64.random(in: 1...99_999)
-        gerar()
     }
 
     func avancar() { if !noFim { indice += 1 } else { tocando = false } }
