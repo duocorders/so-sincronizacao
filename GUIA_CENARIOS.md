@@ -243,7 +243,7 @@ Semáforos: `mutex1` (protege `read_count`), `mutex2` (protege `write_count`), `
 | Versão | Problema mostrado / técnica | Condição/propriedade | Resultado |
 |---|---|---|---|
 | JF Deadlock | Espera circular | As 4 de Coffman | Trava sempre |
-| JF Grafo | Detecção por ciclo | Ciclo = prova | Depende da intercalação |
+| JF Grafo | Detecção por ciclo | Ciclo = prova | Trava sempre (detectado por ciclo) |
 | JF Garçom | Semáforo contador (4) | Quebra espera circular | Nunca trava |
 | JF Ordenação | Ordem global de recursos | Quebra espera circular | Nunca trava |
 | PC Quebrada | Race condition em `count++` | Falta exclusão mútua | Totais errados, variam |
