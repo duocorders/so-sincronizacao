@@ -275,9 +275,12 @@ void *detector(void *arg) {
             printf(" nao uma suposicao por falta de progresso)\n");
             printf("=====================================================\n");
             printf("Cadeia de espera circular encontrada:\n");
-            for (int i = 0; i < tam_local; i++) {
+            /* ciclo_local foi montado seguindo pai[], ou seja, de tras para
+             * frente: ciclo_local[i] espera por ciclo_local[i-1]. Percorremos
+             * ao contrario para imprimir na ordem natural "quem -> prox". */
+            for (int i = tam_local - 1; i >= 0; i--) {
                 int quem = ciclo_local[i];
-                int prox = ciclo_local[(i + 1) % tam_local];
+                int prox = ciclo_local[(i - 1 + tam_local) % tam_local];
                 printf("  Filosofo %d espera pelo garfo que Filosofo %d segura\n",
                        quem, prox);
             }
