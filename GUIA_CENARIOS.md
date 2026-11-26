@@ -89,7 +89,7 @@ Ciclo de cada filósofo: `pensar → fica com fome → pega garfo 1 → pega gar
 🗣 "Cada um segura a esquerda e espera a direita, que está com o vizinho. Ninguém solta: é a espera circular."
 
 ### 2.2 Grafo (detecção) — `versao_deadlock_grafo.c`
-**Processo:** a mesma estratégia (esquerda e depois direita), **sem barreira**. Quem decide a ordem é o escalonador. Paralelamente, o programa monta o **grafo de espera** e procura um ciclo.
+**Processo:** a mesma estratégia (esquerda e depois direita). **Na simulação não há barreira**, então quem decide a ordem é o escalonador. (No C real, a 1ª refeição ainda usa uma barreira para forçar o ciclo; a novidade do C é a *detecção* por grafo.) Paralelamente, o programa monta o **grafo de espera** e procura um ciclo.
 - Às vezes um filósofo pega os dois garfos antes de o vizinho pegar um, e todos comem.
 - Às vezes os 5 pegam a esquerda "ao mesmo tempo" e surge o ciclo.
 
