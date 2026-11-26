@@ -43,6 +43,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <pthread.h>
+#include "trace.h"
 #include <unistd.h>
 
 #define BUFFER_SIZE        5
@@ -83,15 +84,20 @@ void *producer(void *arg) {
         buffer[in] = item;
         in = (in + 1) % BUFFER_SIZE;
         count++;
+        TRACE("PUT P%d %d %d %d", id, (in + BUFFER_SIZE - 1) % BUFFER_SIZE, item, count);
 
         total_produced++;
         sum_produced += item;
         /* FIM DA SEÇÃO CRÍTICA */
     }
+    TRACE("FIM P%d", id);
     return NULL;
 }
 
 void *consumer(void *arg) {
+    static int proximo_consumidor = 0;
+    int cid = __sync_add_and_fetch(&proximo_consumidor, 1); /* só identifica a thread no trace */
+    (void)cid;
     (void)arg;
     int attempts = (NUM_PRODUCERS * ITEMS_PER_PRODUCER) / NUM_CONSUMERS;
 
@@ -106,11 +112,13 @@ void *consumer(void *arg) {
         int item = buffer[out];
         out = (out + 1) % BUFFER_SIZE;
         count--;
+        TRACE("GET C%d %d %d %d", cid, (out + BUFFER_SIZE - 1) % BUFFER_SIZE, item, count);
 
         total_consumed++;
         sum_consumed += item;
         /* FIM DA SEÇÃO CRÍTICA */
     }
+    TRACE("FIM C%d", cid);
     return NULL;
 }
 

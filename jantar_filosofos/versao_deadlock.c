@@ -48,6 +48,7 @@
 #include <stdlib.h>
 #include <pthread.h>
 #include <unistd.h>
+#include "trace.h"
 
 #ifdef __APPLE__
 /* macOS (Darwin/BSD libpthread) não implementa pthread_barrier_t.
@@ -129,9 +130,11 @@ void *filosofo(void *arg) {
 
     for (int r = 0; r < REFEICOES; r++) {
         estado[id] = PENSANDO;
+        TRACE("PENSA F%d", id);
         usleep(1000 + rand() % 3000);
 
         estado[id] = COM_FOME;
+        TRACE("FOME F%d", id);
 
         if (r == 0) {
             /* espera todo mundo chegar aqui para atacar o garfo
@@ -143,7 +146,9 @@ void *filosofo(void *arg) {
         /*  O erro de projeto: TODOS usam a mesma ordem (esquerda
          * primeiro). Se todos pegam o esquerdo ao mesmo tempo, forma-se
          * um ciclo perfeito. */
+        TRACE("ESPERA F%d %d", id, esquerdo);
         pthread_mutex_lock(&garfo[esquerdo]);   /* pega o garfo da esquerda */
+        TRACE("PEGA F%d %d", id, esquerdo);
 
         if (r == 0) {
             /* da tempo de TODOS pegarem o proprio garfo esquerdo antes
@@ -154,17 +159,23 @@ void *filosofo(void *arg) {
         estado[id] = ESPERANDO_DIREITO;
         /*  Posse e espera: já segura o esquerdo e bloqueia aqui
          * esperando o direito, que está na mão do vizinho. */
+        TRACE("ESPERA F%d %d", id, direito);
         pthread_mutex_lock(&garfo[direito]);    /* tenta pegar o da direita -> AQUI trava */
+        TRACE("PEGA F%d %d", id, direito);
 
         estado[id] = COMENDO;
+        TRACE("COME F%d", id);
         printf("Filosofo %d esta COMENDO (refeicao %d/%d)\n", id, r + 1, REFEICOES);
         usleep(2000 + rand() % 3000);
 
         pthread_mutex_unlock(&garfo[direito]);
+        TRACE("SOLTA F%d %d", id, direito);
         pthread_mutex_unlock(&garfo[esquerdo]);
+        TRACE("SOLTA F%d %d", id, esquerdo);
 
         refeicoes_concluidas[id]++;
     }
+    TRACE("FIM F%d", id);
     return NULL;
 }
 

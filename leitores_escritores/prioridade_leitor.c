@@ -38,6 +38,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <pthread.h>
+#include "trace.h"
 #include "sem_compat.h"
 #include <unistd.h>
 #include <time.h>
@@ -71,6 +72,7 @@ void *reader(void *arg) {
     int id = ((arg_t *)arg)->id;
 
     for (int r = 0; r < ROUNDS; r++) {
+        TRACE("QUER L%d", id);
         sem_wait(&mutex);
         read_count++;
         int leitores_ativos = read_count; /* copia local: ler read_count fora do mutex seria data race */
@@ -82,9 +84,11 @@ void *reader(void *arg) {
         }
         sem_post(&mutex);
 
+        TRACE("LE L%d", id);
         printf("[%7.1fms] Leitor %d  LENDO   (valor = %d) | leitores ativos: %d\n",
                agora_ms(), id, dado_compartilhado, leitores_ativos);
         usleep(5000 + (rand() % 5000)); /* simula tempo de leitura */
+        TRACE("SAI L%d", id);
 
         sem_wait(&mutex);
         read_count--;
@@ -97,6 +101,7 @@ void *reader(void *arg) {
 
         usleep(rand() % 8000);
     }
+    TRACE("FIM L%d", id);
     return NULL;
 }
 
@@ -106,7 +111,9 @@ void *writer(void *arg) {
     for (int r = 0; r < ROUNDS; r++) {
         double t_pedido = agora_ms();
         /*  Escritor precisa do semáforo inteiro: exclusão total. */
+        TRACE("QUER E%d", id);
         sem_wait(&wrt); /* pode esperar bastante se leitores nunca param */
+        TRACE("ESCREVE E%d", id);
         double t_entrou = agora_ms();
 
         pthread_mutex_lock(&stats_lock);
@@ -118,9 +125,11 @@ void *writer(void *arg) {
                agora_ms(), id, t_entrou - t_pedido, dado_compartilhado);
         usleep(8000 + (rand() % 6000)); /* simula tempo de escrita */
 
+        TRACE("SAI E%d", id);
         sem_post(&wrt);
         usleep(rand() % 8000);
     }
+    TRACE("FIM E%d", id);
     return NULL;
 }
 

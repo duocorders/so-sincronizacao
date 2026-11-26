@@ -42,6 +42,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <pthread.h>
+#include "trace.h"
 #include "sem_compat.h"
 #include <unistd.h>
 #include <time.h>
@@ -82,6 +83,7 @@ void *reader(void *arg) {
         /*  O portão: se há escritor querendo entrar, o leitor
          * fica parado aqui, ANTES de tentar ler. É isso que dá a
          * prioridade ao escritor. */
+        TRACE("QUER L%d", id);
         sem_wait(&read_try);   /* bloqueado aqui se houver escritor ativo/esperando */
         sem_wait(&mutex1);
         read_count++;
@@ -93,6 +95,7 @@ void *reader(void *arg) {
 
         double t_entrou = agora_ms();
         pthread_mutex_lock(&stats_lock);
+        TRACE("LE L%d", id);
         tempo_espera_leitores_total += (t_entrou - t_pedido);
         pthread_mutex_unlock(&stats_lock);
 
@@ -100,6 +103,7 @@ void *reader(void *arg) {
                agora_ms(), id, dado_compartilhado, t_entrou - t_pedido);
         usleep(5000 + (rand() % 5000));
 
+        TRACE("SAI L%d", id);
         sem_wait(&mutex1);
         read_count--;
         if (read_count == 0) {
@@ -109,6 +113,7 @@ void *reader(void *arg) {
 
         usleep(rand() % 8000);
     }
+    TRACE("FIM L%d", id);
     return NULL;
 }
 
@@ -118,6 +123,7 @@ void *writer(void *arg) {
     for (int r = 0; r < ROUNDS; r++) {
         double t_pedido = agora_ms();
 
+        TRACE("QUER E%d", id);
         sem_wait(&mutex2);
         write_count++;
         if (write_count == 1) {
@@ -129,6 +135,7 @@ void *writer(void *arg) {
         sem_post(&mutex2);
 
         sem_wait(&wrt); /* exclusão total sobre o dado */
+        TRACE("ESCREVE E%d", id);
         double t_entrou = agora_ms();
         pthread_mutex_lock(&stats_lock);
         tempo_espera_escritores_total += (t_entrou - t_pedido);
@@ -139,6 +146,7 @@ void *writer(void *arg) {
                agora_ms(), id, t_entrou - t_pedido, dado_compartilhado);
         usleep(8000 + (rand() % 6000));
 
+        TRACE("SAI E%d", id);
         sem_post(&wrt);
 
         sem_wait(&mutex2);
@@ -151,6 +159,7 @@ void *writer(void *arg) {
 
         usleep(rand() % 8000);
     }
+    TRACE("FIM E%d", id);
     return NULL;
 }
 

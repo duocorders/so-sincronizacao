@@ -30,6 +30,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <pthread.h>
+#include "trace.h"
 #include "sem_compat.h"
 #include <unistd.h>
 
@@ -47,25 +48,38 @@ void *filosofo(void *arg) {
 
     for (int r = 0; r < REFEICOES; r++) {
         printf("Filosofo %d esta pensando...\n", id);
+        TRACE("PENSA F%d", id);
         usleep(1000 + rand() % 3000);
+        TRACE("FOME F%d", id);
+        TRACE("GARCOM_ESPERA F%d", id);
 
         /*  Pede permissão ao garçom. Se já há 4 disputando, o 5º
          * espera aqui, ANTES de segurar qualquer garfo. */
         sem_wait(&garcom); /* pede permissao ao garcom para tentar comer */
+        TRACE("GARCOM_ENTRA F%d", id);
 
+        TRACE("ESPERA F%d %d", id, esquerdo);
         pthread_mutex_lock(&garfo[esquerdo]);
+        TRACE("PEGA F%d %d", id, esquerdo);
+        TRACE("ESPERA F%d %d", id, direito);
         pthread_mutex_lock(&garfo[direito]);
+        TRACE("PEGA F%d %d", id, direito);
+        TRACE("COME F%d", id);
 
         printf("Filosofo %d esta COMENDO (refeicao %d/%d)\n", id, r + 1, REFEICOES);
         usleep(2000 + rand() % 3000);
 
         pthread_mutex_unlock(&garfo[direito]);
+        TRACE("SOLTA F%d %d", id, direito);
         pthread_mutex_unlock(&garfo[esquerdo]);
+        TRACE("SOLTA F%d %d", id, esquerdo);
 
         sem_post(&garcom); /* libera a vaga para outro filosofo tentar */
+        TRACE("GARCOM_SAI F%d", id);
 
         refeicoes_concluidas[id]++;
     }
+    TRACE("FIM F%d", id);
     return NULL;
 }
 

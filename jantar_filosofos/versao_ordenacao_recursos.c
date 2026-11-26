@@ -30,6 +30,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <pthread.h>
+#include "trace.h"
 #include <unistd.h>
 
 #define NUM_FILOSOFOS 5
@@ -51,20 +52,30 @@ void *filosofo(void *arg) {
 
     for (int r = 0; r < REFEICOES; r++) {
         printf("Filosofo %d esta pensando...\n", id);
+        TRACE("PENSA F%d", id);
         usleep(1000 + rand() % 3000);
+        TRACE("FOME F%d", id);
+        TRACE("ESPERA F%d %d", id, primeiro);
 
         pthread_mutex_lock(&garfo[primeiro]);
+        TRACE("PEGA F%d %d", id, primeiro);
+        TRACE("ESPERA F%d %d", id, segundo);
         pthread_mutex_lock(&garfo[segundo]);
+        TRACE("PEGA F%d %d", id, segundo);
+        TRACE("COME F%d", id);
 
         printf("Filosofo %d esta COMENDO (refeicao %d/%d) [garfos %d e %d]\n",
                id, r + 1, REFEICOES, esquerdo, direito);
         usleep(2000 + rand() % 3000);
 
         pthread_mutex_unlock(&garfo[segundo]);
+        TRACE("SOLTA F%d %d", id, segundo);
         pthread_mutex_unlock(&garfo[primeiro]);
+        TRACE("SOLTA F%d %d", id, primeiro);
 
         refeicoes_concluidas[id]++;
     }
+    TRACE("FIM F%d", id);
     return NULL;
 }
 

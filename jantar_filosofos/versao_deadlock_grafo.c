@@ -46,6 +46,7 @@
 #include <stdlib.h>
 #include <pthread.h>
 #include <unistd.h>
+#include "trace.h"
 
 #ifdef __APPLE__
 /* macOS (Darwin/BSD libpthread) não implementa pthread_barrier_t.
@@ -116,6 +117,7 @@ volatile int esperando_por[NUM_FILOSOFOS]; /* -1 = filosofo nao esta esperando *
 volatile int refeicoes_concluidas[NUM_FILOSOFOS];
 
 static void tentar_pegar_garfo(int id, int garfo_id) {
+    TRACE("ESPERA F%d %d", id, garfo_id);
     for (;;) {
         pthread_mutex_lock(&grafo_lock);
         esperando_por[id] = garfo_id;
@@ -126,6 +128,7 @@ static void tentar_pegar_garfo(int id, int garfo_id) {
             esperando_por[id] = -1;
             dono[garfo_id] = id;
             pthread_mutex_unlock(&grafo_lock);
+            TRACE("PEGA F%d %d", id, garfo_id);
             return;
         }
 
@@ -139,6 +142,7 @@ static void soltar_garfo(int id, int garfo_id) {
     dono[garfo_id] = -1;
     pthread_mutex_unlock(&grafo_lock);
     pthread_mutex_unlock(&garfo[garfo_id]);
+    TRACE("SOLTA F%d %d", id, garfo_id);
 }
 
 void *filosofo(void *arg) {
@@ -147,7 +151,9 @@ void *filosofo(void *arg) {
     int direito  = (id + 1) % NUM_FILOSOFOS;
 
     for (int r = 0; r < REFEICOES; r++) {
+        TRACE("PENSA F%d", id);
         usleep(1000 + rand() % 3000);
+        TRACE("FOME F%d", id);
 
         if (r == 0) {
             /* sincroniza a primeira tentativa para forcar o ciclo,
@@ -163,6 +169,7 @@ void *filosofo(void *arg) {
 
         tentar_pegar_garfo(id, direito);
 
+        TRACE("COME F%d", id);
         printf("Filosofo %d esta COMENDO (refeicao %d/%d)\n", id, r + 1, REFEICOES);
         usleep(2000 + rand() % 3000);
 
@@ -171,6 +178,7 @@ void *filosofo(void *arg) {
 
         refeicoes_concluidas[id]++;
     }
+    TRACE("FIM F%d", id);
     return NULL;
 }
 
