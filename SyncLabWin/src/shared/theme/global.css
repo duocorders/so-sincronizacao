@@ -1,0 +1,33 @@
+@import './tokens.css';
+
+* { box-sizing: border-box; }
+
+html, body, #root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--fonte);
+  font-size: var(--t-body);
+  color: var(--texto);
+  background: var(--bg-janela);
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+.selecionavel { user-select: text; -webkit-user-select: text; cursor: text; }
+.mono { font-family: var(--fonte-mono); }
+.secundario { color: var(--texto-2); }
+.terciario { color: var(--texto-3); }
+
+button { font: inherit; color: inherit; }
+input { font: inherit; color: inherit; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--texto-3); border-radius: var(--r-pilula); border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-track { background: transparent; }
+
+.rotulo { display: inline-flex; align-items: center; gap: var(--e-2); }

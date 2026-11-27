@@ -1,0 +1,115 @@
+/* Tokens do SyncLab: espelham as cores semânticas do macOS (claro/escuro). */
+:root {
+  color-scheme: light dark;
+
+  /* Cores de sistema */
+  --azul: #007aff;
+  --laranja: #ff9500;
+  --verde: #34c759;
+  --vermelho: #ff3b30;
+  --roxo: #af52de;
+  --teal: #30b0c7;
+  --cinza: #8e8e93;
+  --amarelo: #ffcc00;
+  --ciano: #32ade6;
+  --destaque: var(--azul);
+
+  /* Papéis semânticos */
+  --cor-pensando: var(--azul);
+  --cor-fome: var(--laranja);
+  --cor-comendo: var(--verde);
+  --cor-bloqueado: var(--vermelho);
+  --cor-satisfeito: var(--cinza);
+  --cor-leitor: var(--azul);
+  --cor-escritor: var(--roxo);
+  --cor-produtor: var(--laranja);
+  --cor-consumidor: var(--teal);
+  --cor-problema: var(--vermelho);
+  --cor-solucao: var(--verde);
+
+  /* Superfícies */
+  --bg-janela: #ffffff;
+  --bg-lateral: #ebebf0;
+  --bg-barra: #f6f6f6;
+  --bg-cartao: #f5f5f7;
+  --bg-quaternario: rgba(116, 116, 128, 0.08);
+  --bg-controle: #ffffff;
+  --bg-material: rgba(246, 246, 246, 0.82);
+  --bg-console: rgba(0, 0, 0, 0.85);
+  --separador: rgba(60, 60, 67, 0.18);
+
+  /* Texto */
+  --texto: rgba(0, 0, 0, 0.88);
+  --texto-2: rgba(60, 60, 67, 0.65);
+  --texto-3: rgba(60, 60, 67, 0.35);
+  --texto-console: #e0e0e0;
+
+  /* Mesa */
+  --mesa-claro: rgb(140, 97, 61);
+  --mesa-escuro: rgb(92, 59, 36);
+  --mesa-borda: rgb(64, 38, 20);
+
+  /* Espaçamento */
+  --e-1: 2px;
+  --e-2: 4px;
+  --e-3: 6px;
+  --e-4: 8px;
+  --e-5: 10px;
+  --e-6: 12px;
+  --e-7: 14px;
+  --e-8: 16px;
+  --e-9: 20px;
+  --e-10: 24px;
+
+  /* Raio */
+  --r-pequeno: 4px;
+  --r-medio: 6px;
+  --r-grande: 8px;
+  --r-cartao: 12px;
+  --r-xl: 16px;
+  --r-pilula: 999px;
+
+  /* Tipografia (escala do macOS) */
+  --fonte: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fonte-mono: ui-monospace, 'Cascadia Mono', Consolas, 'SF Mono', Menlo, monospace;
+  --t-caption2: 10px;
+  --t-caption: 11px;
+  --t-subheadline: 12px;
+  --t-callout: 13px;
+  --t-body: 14px;
+  --t-headline: 14px;
+  --t-title3: 17px;
+  --t-title2: 20px;
+
+  --sombra-popover: 0 8px 30px rgba(0, 0, 0, 0.18);
+  --transicao: 350ms cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --azul: #0a84ff;
+    --laranja: #ff9f0a;
+    --verde: #30d158;
+    --vermelho: #ff453a;
+    --roxo: #bf5af2;
+    --teal: #40c8e0;
+    --cinza: #98989d;
+    --amarelo: #ffd60a;
+    --ciano: #64d2ff;
+
+    --bg-janela: #1e1e1e;
+    --bg-lateral: #2a2a2c;
+    --bg-barra: #2c2c2e;
+    --bg-cartao: #262628;
+    --bg-quaternario: rgba(118, 118, 128, 0.18);
+    --bg-controle: #3a3a3c;
+    --bg-material: rgba(44, 44, 46, 0.82);
+    --separador: rgba(84, 84, 88, 0.65);
+
+    --texto: rgba(255, 255, 255, 0.9);
+    --texto-2: rgba(235, 235, 245, 0.6);
+    --texto-3: rgba(235, 235, 245, 0.3);
+
+    --sombra-popover: 0 8px 30px rgba(0, 0, 0, 0.5);
+  }
+}
