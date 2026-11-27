@@ -1,6 +1,6 @@
 # 🔄 so-sincronizacao
 
-**Sincronização de processos em C com pthreads**, com os três problemas clássicos implementados de duas formas: a versão que **mostra o bug** e a versão que **corrige**. Junto vem o **SyncLab**, um app que anima cada algoritmo passo a passo. Ele existe em duas versões: **macOS (SwiftUI)** e **Windows (Electron + React)**.
+**Sincronização de processos em C com pthreads**, com os três problemas clássicos implementados de duas formas: a versão que **mostra o bug** e a versão que **corrige**. Junto vem o **SyncLab**, um app que roda os programas C com threads reais e reproduz na tela o que cada thread fez. Ele existe em duas versões: **macOS (SwiftUI)** e **Windows (Electron + React)**.
 
 | Problema | Versões | O que mostra |
 |---|---|---|
@@ -81,7 +81,7 @@ Também dá para chamar o binário direto:
 ./bin/jf_garcom
 ```
 
-> 💡 **Trace para o SyncLab:** com `SYNCLAB_TRACE=1`, cada programa imprime eventos `@@ …` no stderr, que os apps usam para animar a execução real. Sem a variável, a saída é a normal.
+> 💡 **Trace para o SyncLab:** com `SYNCLAB_TRACE=1`, cada programa imprime eventos `@@ …` no stderr, que os apps usam para reproduzir a execução. Sem a variável, a saída é a normal.
 >
 > ```bash
 > SYNCLAB_TRACE=1 ./bin/jf_deadlock
@@ -103,15 +103,11 @@ Também dá para chamar o binário direto:
 
 ## 2. SyncLab para macOS (Swift)
 
-App SwiftUI com dois modos:
-
-- **Execução real (C):** roda o binário de verdade, com threads do sistema, e anima o que aconteceu.
-- **Simulação passo a passo:** reproduz o algoritmo instrução por instrução, com um escalonador controlado por **semente**. A mesma semente sempre repete a mesma execução.
+App SwiftUI que **roda o programa C de verdade** (com `make` antes, para recompilar se o `.c` mudou), grava os eventos `@@` que cada thread emite e depois **reproduz a execução** na tela. Dá para pausar, voltar e avançar evento por evento. Nada é simulado: a ordem dos eventos é a que o sistema operacional escolheu, e rodando de novo ela pode mudar.
 
 ### Rodar
 
 ```bash
-make                      # o modo Execução real usa os binários de bin/
 cd SyncLab && swift run
 ```
 
@@ -141,7 +137,7 @@ Para entender cada botão da tela, veja o [GUIA_TELA_SYNCLAB.md](GUIA_TELA_SYNCL
 
 ## 3. SyncLab para Windows (Electron + React)
 
-Versão desktop para Windows, com **o mesmo layout e os mesmos componentes** do app de Mac. O motor da simulação foi traduzido do Swift linha por linha: a mesma semente gera a mesma execução nos dois apps, e há testes que comparam os dois passo a passo. Os programas C vão compilados para Windows **dentro do app**.
+Versão desktop para Windows, com **o mesmo layout e os mesmos componentes** do app de Mac. Os programas C vão compilados para Windows **dentro do app**: o professor não precisa de compilador. A diferença para o Mac é que o app Windows não recompila (não roda `make`); ele usa os `.exe` gerados com `make win`.
 
 ### Usar no Windows (quem só vai abrir o app)
 
@@ -157,7 +153,7 @@ npm install
 npm run dev
 ```
 
-No Mac, o modo Execução real usa os binários nativos de `bin/` (rode `make` antes).
+No Mac, o app roda os binários nativos de `bin/` (rode `make` antes).
 
 Para abrir a versão de produção, sem o servidor de desenvolvimento:
 
@@ -181,7 +177,7 @@ Esse comando compila os `.exe` (`make win`), empacota o app e gera **`SyncLabWin
 | Comando (em `SyncLabWin/`) | O que faz |
 |---|---|
 | `npm run dev` | Abre o app com recarga automática |
-| `npm test` | Testes (Vitest): paridade com o Swift, trace real, stores, executor de processos |
+| `npm test` | Testes (Vitest): leitor do trace, reprodução, atalhos e executor de processos |
 | `npm run typecheck` | Checagem de tipos (TypeScript strict) |
 | `npm run lint` | ESLint |
 | `npm run dist:win` | Gera o zip para Windows |
@@ -196,8 +192,8 @@ Para testar no Windows antes de entregar, siga o [SyncLabWin/ROTEIRO_TESTE_WINDO
 |---|---|---|
 | C | `make test` | Corretude das versões corrigidas e falha esperada nas versões com bug |
 | C | `make tsan` | Ausência de data race nas versões corrigidas |
-| Swift | `cd SyncLab && swift test` | Cenários da simulação e execução dos binários reais |
-| Electron | `cd SyncLabWin && npm test` | Paridade com o Swift, trace real, interface e processos |
+| Swift | `cd SyncLab && swift test` | Leitor do trace, grafo de espera e execução dos binários reais |
+| Electron | `cd SyncLabWin && npm test` | Leitor do trace, reprodução, atalhos e execução dos processos |
 
 ---
 
