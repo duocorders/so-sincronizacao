@@ -1,17 +1,8 @@
 import SwiftUI
 
-enum ModoExecucao: String, CaseIterable, Identifiable {
-    case real, simulacao
-    var id: String { rawValue }
-    var titulo: String { self == .real ? "Execução real (C)" : "Simulação passo a passo" }
-    var icone: String { self == .real ? "terminal" : "slider.horizontal.below.rectangle" }
-}
-
 struct ContentView: View {
     @State private var selecao: Versao? = .jfDeadlock
-    @State private var sim = Simulacao(versao: .jfDeadlock)
     @State private var exec = ExecutorC(versao: .jfDeadlock)
-    @AppStorage("modoExecucao") private var modo: ModoExecucao = .real
 
     var body: some View {
         NavigationSplitView {
@@ -38,32 +29,17 @@ struct ContentView: View {
             }
             .navigationSplitViewColumnWidth(min: 230, ideal: 260)
         } detail: {
-            Group {
-                switch modo {
-                case .real: ExecucaoView(sim: exec.sim, exec: exec)
-                case .simulacao: ExecucaoView(sim: sim)
-                }
-            }
-                .id("\(sim.versao.id)-\(modo.rawValue)")
-                .navigationTitle(sim.versao.problema.rawValue)
-                .navigationSubtitle(sim.versao.rawValue)
+            ExecucaoView(rep: exec.reproducao, exec: exec)
+                .id(exec.versao.id)
+                .navigationTitle(exec.versao.problema.rawValue)
+                .navigationSubtitle(exec.versao.rawValue)
                 .toolbar {
-                    ToolbarItem(placement: .principal) {
-                        Picker("Modo", selection: $modo) {
-                            ForEach(ModoExecucao.allCases) { m in
-                                Label(m.titulo, systemImage: m.icone).tag(m)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                        .help("Execução real roda o binário C; Simulação mostra passo a passo")
-                    }
-                    ToolbarItem { StatusChip(sim: modo == .real ? exec.sim : sim, exec: modo == .real ? exec : nil) }
+                    ToolbarItem { StatusChip(rep: exec.reproducao, exec: exec) }
                     ToolbarItem { BotaoComoUsar() }
                 }
         }
         .onChange(of: selecao) {
             if let v = selecao {
-                sim = Simulacao(versao: v)
                 exec.parar()
                 exec = ExecutorC(versao: v)
             }
@@ -74,57 +50,57 @@ struct ContentView: View {
 // MARK: - Tela genérica de execução
 
 struct ExecucaoView: View {
-    @Bindable var sim: Simulacao
-    var exec: ExecutorC? = nil
+    @Bindable var rep: Reproducao
+    let exec: ExecutorC
 
     var body: some View {
         VStack(spacing: 0) {
-            Banner(sim: sim)
+            Banner(rep: rep)
             HSplitView {
                 ScrollView {
                 VStack(spacing: 12) {
-                    ExplicacaoCard(versao: sim.versao)
+                    ExplicacaoCard(versao: rep.versao)
                     Group {
-                        switch sim.versao.problema {
-                        case .filosofos: MesaView(sim: sim)
-                        case .produtorConsumidor: BufferView(sim: sim)
-                        case .leitoresEscritores: RecursoView(sim: sim)
+                        switch rep.versao.problema {
+                        case .filosofos: MesaView(rep: rep)
+                        case .produtorConsumidor: BufferView(rep: rep)
+                        case .leitoresEscritores: RecursoView(rep: rep)
                         }
                     }
                     .frame(maxWidth: .infinity)
                     .frame(height: 460)
-                    .overlay { if let exec { AvisoExecucaoReal(exec: exec) } }
+                    .overlay { AvisoExecucaoReal(exec: exec) }
                 }
                 .padding()
                 }
                 .frame(minWidth: 440)
 
-                PainelLateral(sim: sim, exec: exec)
+                PainelLateral(rep: rep, exec: exec)
                     .padding()
                     .frame(minWidth: 320, idealWidth: 360)
             }
-            ControlesView(sim: sim, exec: exec)
+            ControlesView(rep: rep, exec: exec)
                 .padding(.horizontal, 16).padding(.vertical, 10)
                 .background(.bar)
                 .overlay(alignment: .top) { Divider() }
         }
         .groupBoxStyle(CartaoStyle())
-        .animation(.spring(duration: 0.35), value: sim.indice)
-        .task(id: sim.tocando) {
-            while sim.tocando {
-                try? await Task.sleep(for: .seconds(1.0 / sim.velocidade))
+        .animation(.spring(duration: 0.35), value: rep.indice)
+        .task(id: rep.tocando) {
+            while rep.tocando {
+                try? await Task.sleep(for: .seconds(1.0 / rep.velocidade))
                 guard !Task.isCancelled else { return }
-                sim.avancar()
+                rep.avancar()
             }
         }
     }
 }
 
 struct Banner: View {
-    let sim: Simulacao
+    let rep: Reproducao
 
     var body: some View {
-        let s = sim.atual
+        let s = rep.atual
         Group {
             if s.deadlock {
                 faixa("DEADLOCK: espera circular " + (s.ciclo + [s.ciclo[0]]).map { s.world.threads[$0].nome }.joined(separator: " → "),
@@ -139,7 +115,7 @@ struct Banner: View {
     }
 
     private func mensagemFim(_ s: Snapshot) -> String {
-        switch sim.versao.problema {
+        switch rep.versao.problema {
         case .filosofos: "Concluído: todos comeram, \(s.world["refeicoes"]) refeições, sem deadlock."
         case .produtorConsumidor:
             s.world["perdidas"] > 0
@@ -159,42 +135,40 @@ struct Banner: View {
 // MARK: - Painel lateral
 
 struct PainelLateral: View {
-    let sim: Simulacao
-    var exec: ExecutorC? = nil
+    let rep: Reproducao
+    let exec: ExecutorC
 
     var body: some View {
         ScrollView {
         VStack(spacing: 12) {
-            if sim.versao.problema == .filosofos {
-                GrupoCoffman(sim: sim)
+            if rep.versao.problema == .filosofos {
+                GrupoCoffman(rep: rep)
             }
-            GroupBox("Passo \(sim.indice) de \(sim.passos.count - 1)") {
+            GroupBox("Evento \(rep.indice) de \(rep.passos.count - 1)") {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(sim.atual.texto)
+                    Text(rep.atual.texto)
                         .fixedSize(horizontal: false, vertical: true)
-                    if !sim.atual.linhaC.isEmpty {
-                        Text(sim.atual.linhaC)
+                    if !rep.atual.linhaC.isEmpty {
+                        Text(rep.atual.linhaC)
                             .font(.system(.callout, design: .monospaced))
                             .textSelection(.enabled)
                             .padding(6).frame(maxWidth: .infinity, alignment: .leading)
                             .background(.quaternary, in: .rect(cornerRadius: 6))
                     }
-                    Text(sim.versao.arquivoC).font(.caption2).foregroundStyle(.tertiary)
+                    Text(rep.versao.arquivoC).font(.caption2).foregroundStyle(.tertiary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            GroupBox("Threads") { ThreadsList(sim: sim) }
-            if let exec {
-                GroupBox("Saída do programa C") { ConsoleC(exec: exec).frame(height: 170) }
-            }
-            GroupBox(exec == nil ? "Log" : "Eventos (trace)") {
+            GroupBox("Threads") { ThreadsList(rep: rep) }
+            GroupBox("Saída do programa C") { ConsoleC(exec: exec).frame(height: 170) }
+            GroupBox("Eventos (trace)") {
                 ScrollViewReader { proxy in
-                    List(0...sim.indice, id: \.self) { i in
-                        Text("#\(i)  \(sim.passos[i].texto)")
+                    List(0...rep.indice, id: \.self) { i in
+                        Text("#\(i)  \(rep.passos[i].texto)")
                             .font(.callout).id(i)
-                            .foregroundStyle(i == sim.indice ? .primary : .secondary)
+                            .foregroundStyle(i == rep.indice ? .primary : .secondary)
                     }
-                    .onChange(of: sim.indice) { proxy.scrollTo(sim.indice) }
+                    .onChange(of: rep.indice) { proxy.scrollTo(rep.indice) }
                     .frame(height: 280)
                 }
             }
@@ -206,30 +180,26 @@ struct PainelLateral: View {
 }
 
 struct ThreadsList: View {
-    let sim: Simulacao
+    let rep: Reproducao
 
     var body: some View {
-        let w = sim.atual.world
+        let w = rep.atual.world
         VStack(alignment: .leading, spacing: 4) {
             ForEach(w.threads) { th in
                 HStack {
                     Circle().fill(cor(th)).frame(width: 9)
                     Text(th.nome).font(.system(.body, design: .monospaced)).bold()
-                    Text(sim.status(th.id)).foregroundStyle(sim.bloqueada(th.id) ? .red : .secondary)
-                    if let reg = th.regs["reg"] {
-                        Text("reg=\(reg)").font(.caption.monospaced())
-                            .padding(.horizontal, 4).background(.yellow.opacity(0.3), in: .capsule)
-                    }
+                    Text(rep.status(th.id)).foregroundStyle(rep.bloqueada(th.id) ? .red : .secondary)
                     Spacer()
                     if th.passosBloqueado > 0 {
                         Label("\(th.passosBloqueado)", systemImage: "hourglass")
                             .font(.caption).foregroundStyle(.secondary)
-                            .help("Passos que esta thread passou bloqueada")
+                            .help("Eventos que se passaram enquanto esta thread estava bloqueada")
                     }
                 }
                 .font(.callout)
                 .padding(.vertical, 1)
-                .background(sim.atual.ator == th.id ? Color.accentColor.opacity(0.15) : .clear, in: .rect(cornerRadius: 4))
+                .background(rep.atual.ator == th.id ? Color.accentColor.opacity(0.15) : .clear, in: .rect(cornerRadius: 4))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -237,21 +207,21 @@ struct ThreadsList: View {
 
     private func cor(_ th: ThreadState) -> Color {
         if th.terminou { return .gray }
-        if sim.bloqueada(th.id) { return .red }
-        return sim.atual.ator == th.id ? .accentColor : .green
+        if rep.bloqueada(th.id) { return .red }
+        return rep.atual.ator == th.id ? .accentColor : .green
     }
 }
 
 struct GrupoCoffman: View {
-    let sim: Simulacao
+    let rep: Reproducao
     private let condicoes = ["Exclusão mútua", "Posse e espera", "Não preempção", "Espera circular"]
 
     var body: some View {
         GroupBox("Condições de Coffman") {
             Grid(alignment: .leading, verticalSpacing: 4) {
                 ForEach(condicoes.indices, id: \.self) { i in
-                    let quebrada = sim.versao.coffmanQuebrada == i
-                    let ativa = !quebrada && (i < 3 || sim.atual.deadlock)
+                    let quebrada = rep.versao.coffmanQuebrada == i
+                    let ativa = !quebrada && (i < 3 || rep.atual.deadlock)
                     GridRow {
                         Image(systemName: quebrada ? "xmark.circle.fill" : ativa ? "checkmark.circle.fill" : "circle")
                             .foregroundStyle(quebrada ? .green : ativa ? .red : .secondary)
@@ -268,11 +238,11 @@ struct GrupoCoffman: View {
 // MARK: - Jantar dos Filósofos
 
 struct MesaView: View {
-    let sim: Simulacao
+    let rep: Reproducao
 
     var body: some View {
-        let s = sim.atual
-        let n = Cenarios.numFilosofos
+        let s = rep.atual
+        let n = ProgramaC.numFilosofos
         VStack(spacing: 12) {
             GeometryReader { geo in
                 let c = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
@@ -342,7 +312,7 @@ struct MesaView: View {
                     }
                 }
             }
-            LegendaFilosofos(garcom: sim.versao == .jfGarcom ? s.world.sems[Cenarios.garcomSem] : nil)
+            LegendaFilosofos(garcom: rep.versao == .jfGarcom ? s.world.sems[ProgramaC.indiceGarcom] : nil)
         }
     }
 
@@ -354,9 +324,9 @@ struct MesaView: View {
     }
 
     private func estado(_ i: Int) -> EstadoFilosofo {
-        let th = sim.atual.world.threads[i]
+        let th = rep.atual.world.threads[i]
         if th.terminou { return .satisfeito }
-        if sim.bloqueada(i) { return .bloqueado }
+        if rep.bloqueada(i) { return .bloqueado }
         return EstadoFilosofo(rawValue: th.fase) ?? .pensando
     }
 }
@@ -508,14 +478,14 @@ enum EstadoFilosofo: String, CaseIterable {
 // MARK: - Produtor-Consumidor
 
 struct BufferView: View {
-    let sim: Simulacao
+    let rep: Reproducao
 
     var body: some View {
-        let w = sim.atual.world
+        let w = rep.atual.world
         let buf = w.arrays["buffer"] ?? []
         VStack(spacing: 20) {
-            AtorAgora(sim: sim)
-            FaixaPapel(titulo: "Produtores", icone: "arrow.down.circle.fill", cor: .orange, papel: "produtor", sim: sim)
+            AtorAgora(rep: rep)
+            FaixaPapel(titulo: "Produtores", icone: "arrow.down.circle.fill", cor: .orange, papel: "produtor", rep: rep)
             HStack(spacing: 8) {
                 ForEach(buf.indices, id: \.self) { i in
                     VStack(spacing: 4) {
@@ -534,7 +504,7 @@ struct BufferView: View {
                 }
             }
 
-            FaixaPapel(titulo: "Consumidores", icone: "arrow.up.circle.fill", cor: .teal, papel: "consumidor", sim: sim)
+            FaixaPapel(titulo: "Consumidores", icone: "arrow.up.circle.fill", cor: .teal, papel: "consumidor", rep: rep)
 
             let ocupados = buf.filter { $0 != 0 }.count
             if w["count"] < 0 {
@@ -552,7 +522,7 @@ struct BufferView: View {
                     metrica("produzidos", w["produzidos"])
                     metrica("consumidos", w["consumidos"])
                 }
-                if sim.versao == .pcQuebrada {
+                if rep.versao == .pcQuebrada {
                     GridRow {
                         metrica("atualizações perdidas", w["perdidas"], destaque: w["perdidas"] > 0)
                         metrica("esperado no total", w["esperado"])
@@ -560,7 +530,7 @@ struct BufferView: View {
                 }
             }
 
-            if sim.versao == .pcCorrigida {
+            if rep.versao == .pcCorrigida {
                 HStack(spacing: 20) {
                     filaCV("not_full", w.cvFilas[0], w)
                     filaCV("not_empty", w.cvFilas[1], w)
@@ -588,16 +558,16 @@ struct BufferView: View {
 // MARK: - Leitores-Escritores
 
 struct RecursoView: View {
-    let sim: Simulacao
+    let rep: Reproducao
 
     var body: some View {
-        let w = sim.atual.world
+        let w = rep.atual.world
         let dentro = w.threads.filter { $0.fase == "lendo" || $0.fase == "escrevendo" }
-        let esperando = w.threads.filter { sim.bloqueada($0.id) }
+        let esperando = w.threads.filter { rep.bloqueada($0.id) }
         let fora = w.threads.filter { !dentro.map(\.id).contains($0.id) && !esperando.map(\.id).contains($0.id) }
 
         VStack(spacing: 20) {
-            AtorAgora(sim: sim)
+            AtorAgora(rep: rep)
             HStack(spacing: 16) {
                 Label("Leitores (vários ao mesmo tempo)", systemImage: "book.fill").foregroundStyle(.blue)
                 Label("Escritores (acesso exclusivo)", systemImage: "pencil").foregroundStyle(.purple)
@@ -616,7 +586,7 @@ struct RecursoView: View {
 
             HStack(spacing: 24) {
                 Label("read_count = \(w["read_count"])", systemImage: "book")
-                if sim.versao == .lePrioEscritor { Label("write_count = \(w["write_count"])", systemImage: "pencil") }
+                if rep.versao == .lePrioEscritor { Label("write_count = \(w["write_count"])", systemImage: "pencil") }
                 Label("violações = \(w["violacoes"])", systemImage: "exclamationmark.shield")
                     .foregroundStyle(w["violacoes"] > 0 ? .red : .secondary)
             }
@@ -642,12 +612,12 @@ struct RecursoView: View {
                 .foregroundStyle(.white)
                 .frame(width: 40, height: 40)
                 .background((th.terminou ? Color.gray : leitor ? .blue : .purple).gradient, in: .circle)
-                .overlay { if sim.atual.ator == th.id { Circle().stroke(Color.accentColor, lineWidth: 3) } }
+                .overlay { if rep.atual.ator == th.id { Circle().stroke(Color.accentColor, lineWidth: 3) } }
             Text(th.nome).font(.caption).bold()
             Text(leitor ? "leitor" : "escritor").font(.system(size: 9)).foregroundStyle(.secondary)
         }
         .padding(4)
-        .background(sim.atual.ator == th.id ? Color.accentColor.opacity(0.18) : .clear, in: .rect(cornerRadius: 8))
+        .background(rep.atual.ator == th.id ? Color.accentColor.opacity(0.18) : .clear, in: .rect(cornerRadius: 8))
         .transition(.scale.combined(with: .opacity))
     }
 }
@@ -656,10 +626,10 @@ struct RecursoView: View {
 
 /// Mostra qual thread executou o último passo, o papel dela e o que fez.
 struct AtorAgora: View {
-    let sim: Simulacao
+    let rep: Reproducao
 
     var body: some View {
-        let s = sim.atual
+        let s = rep.atual
         let th = s.ator.map { s.world.threads[$0] }
         HStack(spacing: 10) {
             Image(systemName: th.map { icone($0.papel) } ?? "play.circle")
@@ -702,15 +672,15 @@ struct FaixaPapel: View {
     let icone: String
     let cor: Color
     let papel: String
-    let sim: Simulacao
+    let rep: Reproducao
 
     var body: some View {
-        let w = sim.atual.world
+        let w = rep.atual.world
         HStack(spacing: 10) {
             Label(titulo, systemImage: icone).font(.caption.bold()).foregroundStyle(cor).frame(width: 110, alignment: .leading)
             ForEach(w.threads.filter { $0.papel == papel }) { th in
-                let comando = sim.atual.ator == th.id
-                let bloq = sim.bloqueada(th.id)
+                let comando = rep.atual.ator == th.id
+                let bloq = rep.bloqueada(th.id)
                 VStack(spacing: 1) {
                     Text(th.nome).font(.callout.monospaced().bold())
                     Text(comando ? "executando" : th.terminou ? "terminou" : bloq ? "bloqueado" : "pronto")
@@ -729,72 +699,59 @@ struct FaixaPapel: View {
 // MARK: - Controles
 
 struct ControlesView: View {
-    @Bindable var sim: Simulacao
-    var exec: ExecutorC? = nil
-    @State private var textoSemente = ""
+    @Bindable var rep: Reproducao
+    let exec: ExecutorC
 
     var body: some View {
         HStack(spacing: 14) {
-            HStack(spacing: 4) {
-                Button("Reiniciar", systemImage: "backward.end.fill", action: sim.reiniciar)
-                    .help("Volta ao passo 0: estado inicial, nenhuma thread executou ainda")
-                Button("Voltar", systemImage: "backward.frame.fill", action: sim.voltar)
-                    .keyboardShortcut(.leftArrow, modifiers: [])
-                    .help("Desfaz o último passo (←)")
+            BotaoRodarC(exec: exec)
 
-                Button(sim.tocando ? "Pausar" : "Executar",
-                       systemImage: sim.tocando ? "pause.fill" : "play.fill") {
-                    if sim.noFim { sim.reiniciar() }
-                    sim.tocando.toggle()
+            Divider().frame(height: 24)
+
+            // Depois que o programa C termina, estes botões só navegam pelos
+            // eventos que ele gravou: é um "replay" da execução real.
+            HStack(spacing: 4) {
+                Button("Início", systemImage: "backward.end.fill", action: rep.reiniciar)
+                    .help("Volta ao primeiro evento: o programa acabou de começar")
+                Button("Voltar", systemImage: "backward.frame.fill", action: rep.voltar)
+                    .keyboardShortcut(.leftArrow, modifiers: [])
+                    .help("Volta um evento (←)")
+
+                Button(rep.tocando ? "Pausar" : "Reproduzir",
+                       systemImage: rep.tocando ? "pause.fill" : "play.fill") {
+                    if rep.noFim { rep.reiniciar() }
+                    rep.tocando.toggle()
                 }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.space, modifiers: [])
-                .help(sim.tocando ? "Pausa a execução automática (espaço)" : "Avança os passos sozinho, na velocidade escolhida (espaço)")
+                .help(rep.tocando ? "Pausa a reprodução (espaço)" : "Reproduz sozinho os eventos gravados, na velocidade escolhida (espaço)")
 
-                Button("Avançar", systemImage: "forward.frame.fill", action: sim.avancar)
+                Button("Avançar", systemImage: "forward.frame.fill", action: rep.avancar)
                     .keyboardShortcut(.rightArrow, modifiers: [])
-                    .help("Executa UMA instrução atômica de UMA thread (→)")
-                Button("Fim", systemImage: "forward.end.fill", action: sim.irParaFim)
-                    .help("Pula direto para o resultado final da execução")
+                    .help("Mostra o próximo evento que uma thread real emitiu (→)")
+                Button("Fim", systemImage: "forward.end.fill", action: rep.irParaFim)
+                    .help("Pula para o final da execução")
             }
             .labelStyle(RotuloEmbaixo())
+            .disabled(exec.rodando || exec.execucoes == 0)
 
-            Text("\(sim.indice)/\(sim.passos.count - 1)")
+            Text("\(rep.indice)/\(rep.passos.count - 1)")
                 .font(.callout.monospacedDigit())
                 .foregroundStyle(.secondary)
                 .frame(width: 56, alignment: .trailing)
 
-            Text("Passo").font(.caption).foregroundStyle(.secondary)
-            Slider(value: Binding(get: { Double(sim.indice) }, set: { sim.indice = Int($0) }),
-                   in: 0...Double(max(sim.passos.count - 1, 1)))
-                .help("Arraste para ir a qualquer passo da execução")
+            Text("Evento").font(.caption).foregroundStyle(.secondary)
+            Slider(value: Binding(get: { Double(rep.indice) }, set: { rep.indice = Int($0) }),
+                   in: 0...Double(max(rep.passos.count - 1, 1)))
+                .help("Arraste para ir a qualquer evento da execução")
+                .disabled(exec.rodando || exec.execucoes == 0)
 
             Text("Velocidade").font(.caption).foregroundStyle(.secondary)
             Image(systemName: "tortoise")
-            Slider(value: $sim.velocidade, in: 0.5...8).frame(width: 100)
-                .help("Velocidade da execução automática")
+            Slider(value: $rep.velocidade, in: 0.5...8).frame(width: 100)
+                .help("Velocidade da reprodução")
             Image(systemName: "hare")
-
-            Divider().frame(height: 24)
-
-            if let exec {
-                BotaoRodarC(exec: exec)
-            } else {
-            Text("Semente")
-                .help("Número que define a ordem em que as threads são escalonadas. A mesma semente sempre repete a mesma execução.")
-            TextField("", text: $textoSemente)
-                .frame(width: 70)
-                .onSubmit {
-                    if let s = UInt64(textoSemente) { sim.semente = s; sim.gerar() }
-                }
-            Button("Nova execução", systemImage: "shuffle") {
-                sim.novaSemente()
-                textoSemente = String(sim.semente)
-            }
-            .help("Gera outra intercalação das threads")
-            }
         }
-        .onAppear { textoSemente = String(sim.semente) }
     }
 }
 
@@ -862,14 +819,14 @@ struct BotaoComoUsar: View {
             .popover(isPresented: $aberto, arrowEdge: .bottom) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Como usar o SyncLab").font(.headline)
-                    Text("1. Escolha um problema e uma versão na barra lateral.\n   Ícone vermelho = versão que mostra o problema; verde = solução.\n2. Leia o card \"Como funciona\" e o que deve acontecer.\n3. Avance passo a passo e acompanhe a tela, as threads e o log.\n4. Troque a semente para ver outras intercalações.")
+                    Text("1. Escolha um problema e uma versão na barra lateral.\n   Ícone vermelho = versão que mostra o problema; verde = solução.\n2. Leia o card \"Como funciona\" e o que deve acontecer.\n3. Clique em \"Rodar programa C\" (⌘↩): o binário roda com threads reais.\n4. Quando ele terminar, a tela reproduz o que cada thread fez.\n   Use os botões para pausar, voltar ou avançar evento por evento.")
                         .fixedSize(horizontal: false, vertical: true)
                     Divider()
                     ForEach(Ajuda.controles, id: \.texto) { c in
                         Label(c.texto, systemImage: c.icone)
                     }
                     Divider()
-                    Text("Cada passo executa UMA instrução atômica de UMA thread, escolhida pelo escalonador. A linha de C mostrada é a que acabou de rodar.")
+                    Text("Cada evento foi impresso por uma thread real do programa C (linhas \"@@ ...\" do trace). A ordem é a que o sistema operacional escolheu: rodando de novo, a ordem pode mudar.")
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -898,18 +855,19 @@ struct CartaoStyle: GroupBoxStyle {
 }
 
 struct StatusChip: View {
-    let sim: Simulacao
-    var exec: ExecutorC? = nil
+    let rep: Reproducao
+    let exec: ExecutorC
 
     var body: some View {
-        let s = sim.atual
+        let s = rep.atual
         let (texto, icone, cor): (String, String, Color) =
-            exec?.rodando == true ? ("Rodando programa C", "terminal", .blue)
+            exec.rodando ? ("Rodando programa C", "terminal", .blue)
+            : exec.execucoes == 0 ? ("Pronto para rodar", "terminal", .secondary)
             : s.deadlock ? ("Deadlock", "exclamationmark.octagon.fill", .red)
             : s.travado ? ("Travado", "hourglass", .orange)
             : s.concluido ? ("Concluído", "checkmark.seal.fill", .green)
-            : sim.tocando ? ("Executando", "play.circle.fill", .blue)
-            : ("Passo \(sim.indice)/\(sim.passos.count - 1)", "circle.dotted", .secondary)
+            : rep.tocando ? ("Reproduzindo", "play.circle.fill", .blue)
+            : ("Evento \(rep.indice)/\(rep.passos.count - 1)", "circle.dotted", .secondary)
         Label(texto, systemImage: icone)
             .font(.callout.weight(.semibold))
             .foregroundStyle(cor)

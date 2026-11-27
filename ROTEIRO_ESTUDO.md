@@ -20,12 +20,12 @@ Documentos irmãos: [GUIA_CENARIOS.md](GUIA_CENARIOS.md) (tela detalhada), [GUIA
 | **Thread** | Fluxo de execução que compartilha a memória do processo | Todas as versões (`pthread_create`) |
 | **Região crítica** | Trecho que acessa dado compartilhado e não pode ser executado por duas threads ao mesmo tempo | `count++`, `buffer[in]`, `read_count++` |
 | **Race condition** | Resultado depende da ordem em que o escalonador intercala as threads | PC quebrada |
-| **Operação atômica** | Executa inteira, sem poder ser interrompida no meio | Cada passo do SyncLab |
+| **Operação atômica** | Executa inteira, sem poder ser interrompida no meio | `pthread_mutex_lock`, `sem_wait` (o `count++` **não** é) |
 | **Exclusão mútua** | Garantir que só uma thread está na região crítica | `pthread_mutex_lock` |
 | **Mutex** | Trava com dono: quem trava é quem destrava. Valor 0/1 | Garfos, PC corrigida |
 | **Semáforo** | Contador: `wait` decrementa (bloqueia em 0), `post` incrementa. Sem dono | Garçom (4), `wrt`, `read_try` |
 | **Variável de condição** | Fila onde a thread dorme até alguém sinalizar. Sempre usada com um mutex | `not_full`, `not_empty` |
-| **Espera ocupada** (*busy wait*) | Fica em loop checando e gastando CPU | Simulação da PC quebrada, `trylock` do Grafo |
+| **Espera ocupada** (*busy wait*) | Fica em loop checando e gastando CPU | `trylock` em loop do Grafo |
 | **Deadlock** | Conjunto de threads em que cada uma espera algo que outra do conjunto segura. Ninguém avança | JF Deadlock |
 | **Inanição** (*starvation*) | O sistema avança, mas uma thread específica espera indefinidamente | LE (as duas prioridades) |
 | **Spurious wakeup** | `cond_wait` pode retornar sem ninguém ter sinalizado | Motivo do `while` |
@@ -47,21 +47,28 @@ Estratégias: **prevenção** (quebrar uma das 4 por construção, como o Garço
 
 ## 2. Como o SyncLab representa uma execução
 
-- **Simulação**: cada thread é uma lista de instruções atômicas. A cada passo, o escalonador (aleatório, com **semente**) escolhe **uma** thread executável e roda **uma** instrução dela. Mesma semente = mesma execução, então dá para **reproduzir** um bug.
-- **Execução real**: roda o binário C, que emite eventos `@@` ([include/trace.h](include/trace.h)). O app converte esses eventos em passos ([TraceReal.swift](SyncLab/Sources/SyncLab/TraceReal.swift)).
-- **Detecção na tela**:
-  - **Travado** = ninguém pode avançar e nem todos terminaram.
-  - **Deadlock** = travado **+ ciclo** no grafo de espera (A → B se A está bloqueada num recurso de B).
+O SyncLab tem **um modo só: execução real**. Ele roda o próprio programa C, com threads reais do sistema operacional, e desenha o que elas fizeram.
+
+1. **Rodar programa C** (⌘↩) roda `make bin/<programa>` (recompila só se o `.c` mudou) e depois `./bin/<programa>` com `SYNCLAB_TRACE=1`.
+2. Com essa variável, cada thread imprime uma linha `@@ ...` a cada coisa importante que faz, por exemplo `@@ PEGA F2 2` ("o filósofo 2 pegou o garfo 2"). Quem imprime é a função `TRACE` em [include/trace.h](include/trace.h).
+3. O app separa as linhas `@@` (eventos) do `printf` normal (que vai para "Saída do programa C") e transforma cada evento numa "foto" do estado ([TraceReal.swift](SyncLab/Sources/SyncLab/TraceReal.swift)).
+4. Quando o programa termina, a tela **reproduz** essas fotos em ordem, como um replay. Threads reais são rápidas demais para ver ao vivo.
+5. **Rodar de novo pode dar outra ordem**: quem escolhe qual thread roda é o **escalonador do sistema operacional**, que não é previsível. Na PC quebrada até os totais mudam.
+
+- **Deadlock na tela**: a seta A → B aparece quando A espera um recurso que B segura (grafo de espera). Setas que fecham um **ciclo** = espera circular. Quem **declara** o deadlock é o próprio programa C (o monitor por timeout ou o detector por ciclo); o app só lê essa mensagem na saída.
 
 Elementos fixos da tela:
 
 | Elemento | Leitura |
 |---|---|
 | Faixa do topo | Vermelha = deadlock com o ciclo; laranja = travado ou resultado errado; verde = sucesso |
-| "Passo i de N" | Texto do que aconteceu + **linha de C** que rodou + arquivo |
-| Lista de threads | Bolinha: azul = rodou agora, verde = pronta, vermelha = bloqueada, cinza = terminou. `reg=` = valor em registrador. ⏳N = passos bloqueada |
-| Log | Histórico `#0…#N` |
-| Controles | Reiniciar · Voltar (←) · Executar/Pausar (espaço) · Avançar (→) · Fim · slider Passo · Velocidade · Semente · Nova execução · Rodar programa C (⌘↩) |
+| "Evento i de N" | Texto do que aconteceu + **linha de C** correspondente + arquivo |
+| Lista de threads | Bolinha: azul = emitiu o evento atual, verde = livre, vermelha = bloqueada, cinza = terminou. ⏳N = eventos que passou bloqueada |
+| Saída do programa C | O `printf` do binário: deadlock em vermelho, sucesso em verde |
+| Eventos (trace) | Histórico `#0…#N` |
+| Controles | Rodar programa C (⌘↩) · Parar · Início · Voltar (←) · Reproduzir/Pausar (espaço) · Avançar (→) · Fim · slider Evento · Velocidade |
+
+Os botões de navegação só ficam ativos depois que o programa termina: eles andam pelo que as threads **já fizeram**.
 
 ---
 
@@ -73,7 +80,7 @@ Buffer **circular** de 5 posições, com `in` (onde entra), `out` (onde sai) e `
 - **(b)** o produtor não escreve com o buffer cheio;
 - **(c)** o consumidor não lê com o buffer vazio (sincronização por condição).
 
-No C: 4 produtores × 20 000 itens = **80 000**, mais 4 consumidores. Na simulação: 2P + 2C, 4 itens cada (8 no total).
+No C: 4 produtores (P1–P4) × 20 000 itens = **80 000**, mais 4 consumidores (C1–C4). Isso gera centenas de milhares de eventos, então a tela anima só os **primeiros 400**. O resultado completo está na **Saída do programa C**.
 
 ### 3.2 Versão quebrada — `produtor_consumidor/versao_quebrada.c`
 ```c
@@ -81,7 +88,9 @@ buffer[in] = item;            // sem lock
 in = (in + 1) % BUFFER_SIZE;
 count++;                      // ler → somar → escrever
 ```
-No C, se o buffer está cheio ou vazio, ele só conta `overflow_events`/`underflow_events` e **segue mesmo assim**. Na simulação o mesmo bug é mostrado com uma espera ocupada `while (count == N) ;`.
+No C, se o buffer está cheio ou vazio, ele só conta `overflow_events`/`underflow_events` e **segue mesmo assim**.
+
+**Onde quebra:** P1 lê `count = 2` para um registrador; o SO troca para C1, que também lê `2`; P1 escreve 3 e C1 escreve 1. O certo seria 2: uma atualização foi **perdida**.
 
 **ERROS (o que dá errado e por quê):**
 | Erro | Causa | Sintoma |
@@ -92,16 +101,12 @@ No C, se o buffer está cheio ou vazio, ele só conta `overflow_events`/`underfl
 | **Overflow** | Produtor escreve com o buffer cheio | `overflow_events` |
 | **Não determinismo** | Depende da intercalação | Números mudam a cada execução |
 
-**Tela (simulação):**
-- `reg=2` amarelo em **duas** threads ao mesmo tempo é o momento do bug.
-- O log mostra "⚠️ count já era X: uma atualização foi PERDIDA".
-- A métrica `count` fica **vermelha** (diferente das posições ocupadas), e `atualizações perdidas` > 0.
-- Às vezes aparece `count` negativo com o aviso "impossível".
-- Faixa final **laranja**: "count = X (deveria ser 0)".
+**Tela:**
+- A métrica `count` fica **vermelha** quando diverge das posições ocupadas.
+- `atualizações perdidas` sobe quando o `count` que a thread imprimiu não bate com produzidos − consumidos.
+- A prova de verdade está na **Saída do programa C**: totais errados (`INCONSISTENTE!`, `NAO BATE`), `count` final ≠ 0, e os números **mudam a cada execução**.
 
-**Tela (real):** a saída mostra totais errados e os números mudam ao rodar de novo.
-
-▶ **Faça no app:** Quebrada, Simulação. Avance com → até um produtor mostrar `reg=`. Se a próxima thread também ler `count`, você verá a perda. Se não acontecer, clique **Nova execução**.
+▶ **Faça no app:** Quebrada → **Rodar programa C**. Anote os totais da saída e clique **Rodar de novo** duas ou três vezes: os números mudam. Depois use ← / → para procurar, nos 400 eventos animados, o momento em que o `count` fica vermelho.
 
 ### 3.3 Versão corrigida — `produtor_consumidor/versao_corrigida.c`
 ```c
@@ -126,16 +131,13 @@ O consumidor é simétrico (`while (count == 0) cond_wait(&not_empty)` … `sign
 | `signal` após inserir/retirar | Acorda quem dorme na condição oposta | Threads dormem para sempre |
 | `broadcast` no fim | Todos os consumidores percebem que acabou | Consumidores presos no fim |
 
-**Tela (simulação):**
-- 🔒 "mutex com P0": as outras threads ficam vermelhas "esperando mutex".
+**Tela:**
 - Com o buffer cheio, o produtor aparece em 💤 `not_full`. Com o buffer vazio, o consumidor aparece em 💤 `not_empty`.
-- O `condWait` aparece em **dois passos**: "solta o mutex e dorme" e depois "acorda e readquire o mutex".
-- `count` = posições ocupadas **em todo passo**.
-- Faixa **verde**: "8 itens consumidos, count = 0".
+- `count` = posições ocupadas **em todo evento**.
+- Faixa **verde** ao final.
+- Saída do C: `TOTAL_PRODUZIDO=80000 TOTAL_CONSUMIDO=80000`, somas iguais, `count` final 0, idêntico em toda execução.
 
-**Tela (real):** `TOTAL_PRODUZIDO=80000 TOTAL_CONSUMIDO=80000`, somas iguais, idêntico em toda execução.
-
-▶ **Faça no app:** troque várias sementes. O resultado é sempre verde. Mostre o momento em que um consumidor dorme em `not_empty` e é acordado por um `signal`.
+▶ **Faça no app:** Corrigida → **Rodar programa C** várias vezes. A ordem dos eventos muda, mas o resultado é sempre verde e sempre 80 000. Use ← / → para mostrar um consumidor dormindo em `not_empty` e sendo acordado depois que um produtor insere.
 
 ### 3.4 Perguntas prováveis
 - *Por que `while` e não `if`?* Por causa do spurious wakeup e porque, entre o `signal` e a thread readquirir o mutex, outra thread pode ter pego o recurso. É preciso re-checar.
@@ -149,6 +151,7 @@ O consumidor é simétrico (`while (count == 0) cond_wait(&not_empty)` … `sign
 
 ### 4.1 O problema
 5 filósofos e 5 garfos (cada garfo é um **mutex**). O filósofo *i* usa o garfo *i* (esquerda) e o garfo *(i+1)%5* (direita). Ciclo: pensar → fome → pegar 2 garfos → comer → soltar. É preciso evitar **deadlock** e, idealmente, **inanição**.
+No C: no Deadlock e no Grafo cada filósofo tentaria comer **3** vezes; no Garçom e na Ordenação, **5** vezes.
 
 **Tela da mesa (todas as versões):**
 | Elemento | Significado |
@@ -162,25 +165,29 @@ O consumidor é simétrico (`while (count == 0) cond_wait(&not_empty)` … `sign
 
 ### 4.2 Deadlock — `jantar_filosofos/versao_deadlock.c`
 ```c
+if (r == 0) pthread_barrier_wait(&barreira_partida); // 1ª refeição: todos juntos
 pthread_mutex_lock(&garfo[esq]);
-pthread_barrier_wait(&barreira);   // todos com o esquerdo na mão
+if (r == 0) usleep(200000);        // dá tempo de todos pegarem o esquerdo
 pthread_mutex_lock(&garfo[dir]);   // dir está com o vizinho → bloqueia
 ```
-**ERRO:** todos usam a mesma ordem (esquerda → direita), num círculo, e com isso as **4 condições de Coffman** valem. A barreira só garante que o bug apareça **sempre** na demonstração; ela não é a causa. A causa é a ordem.
-Detecção no C: uma thread monitora. Se ninguém termina em **4 s**, imprime "DEADLOCK DETECTADO" e a cadeia, e encerra. Isso é detecção por **timeout**, que é só uma **suspeita**.
+**ERRO:** todos usam a mesma ordem (esquerda → direita), num círculo, e com isso as **4 condições de Coffman** valem. A barreira e o `usleep` (só na 1ª refeição) garantem que o bug apareça **sempre** na demonstração; eles não são a causa. A causa é a ordem.
+Detecção no C: uma thread `monitor` confere a cada 0,5 s. Se em **4 s** ninguém terminou, imprime "DEADLOCK DETECTADO após 4 segundos sem progresso!" e o estado de cada filósofo, e chama `exit(1)`. Isso é detecção por **timeout**, que é só uma **suspeita**.
 
-**Tela:** os 5 filósofos ficam vermelhos, cada um com 1 garfo, setas F0 → F1 → F2 → F3 → F4 → F0 em vermelho, faixa "DEADLOCK: espera circular …", as 4 condições acesas e 🍝0 em todos.
+**Tela:** os 5 filósofos ficam vermelhos, cada um com 1 garfo, setas F0 → F1 → F2 → F3 → F4 → F0 em vermelho, faixa "DEADLOCK: espera circular …", as 4 condições acesas e 🍝0 em todos. A mensagem do monitor aparece em vermelho na saída do C.
 
-▶ **Faça no app:** Executar (espaço). Em poucos passos trava. Aponte as 4 condições no painel.
+▶ **Faça no app:** **Rodar programa C** e espere uns 4 s até o monitor encerrar o programa. Depois clique **Reproduzir** (espaço) e veja os garfos sendo pegos até o ciclo fechar. Aponte as 4 condições no painel.
 
 ### 4.3 Grafo (detecção) — `jantar_filosofos/versao_deadlock_grafo.c`
 - `dono[g]` = quem segura o garfo *g* (-1 se livre). `esperando_por[i]` = garfo que *i* quer.
 - Aresta: `i → dono[esperando_por[i]]`. Uma thread detectora roda **DFS a cada 200 ms** procurando ciclo, com o vetor `na_pilha`: voltar a um nó que está na pilha = ciclo.
 - Usa `pthread_mutex_trylock` em loop (em vez de `lock`) para a thread bloqueada **continuar visível** no grafo. O custo é uma espera ocupada leve (`usleep(1000)`).
-- No C, a 1ª refeição ainda tem barreira para forçar o ciclo. **Na simulação não há barreira**, então às vezes trava e às vezes não.
+- A 1ª refeição usa o mesmo empurrão do Deadlock (barreira + `usleep`), então ele **sempre trava**. A novidade não é o erro, é **como se detecta**.
+- Achou o ciclo: imprime a cadeia e chama `exit(1)`, sem esperar timeout nenhum.
 
 **ACERTO conceitual:** **ciclo no grafo de espera = prova** de espera circular (com recursos de instância única), enquanto timeout é só suspeita.
-**Tela (sim.):** troque a semente: ora faixa verde ("todos comeram"), ora vermelha com o ciclo. **Real:** imprime "Filósofo 0 espera pelo garfo que Filósofo 1 segura…" e "essa cadeia fecha um ciclo".
+**Tela:** igual ao Deadlock: setas vermelhas em círculo e faixa **DEADLOCK**. **Saída do C:** "Filósofo 0 espera pelo garfo que Filósofo 1 segura", … , "Filósofo 4 espera pelo garfo que Filósofo 0 segura" e "essa cadeia fecha um ciclo → espera circular provada".
+
+▶ **Faça no app:** **Rodar programa C** e compare com o Deadlock: aqui o programa termina logo, porque o detector acha o ciclo em menos de 1 s, em vez de esperar 4 s.
 
 ### 4.4 Garçom — `jantar_filosofos/versao_garcom.c`
 ```c
@@ -214,7 +221,7 @@ lock(primeiro); lock(segundo);
 
 ### 5.1 O problema
 Um dado compartilhado. **Vários leitores juntos**, mas o **escritor sozinho** (nem leitor, nem outro escritor). Propriedade de segurança: **violações = 0**. Propriedade de justiça: ninguém deve esperar para sempre.
-No C: 6 leitores + 3 escritores, 3 rodadas, com medição do tempo de espera. Na simulação: 4L + 2E, 2 rodadas.
+No C: 6 leitores (L1–L6) + 3 escritores (E1–E3), 3 rodadas cada, com medição do tempo de espera.
 
 **Tela (todas):**
 | Elemento | Significado |
@@ -224,7 +231,7 @@ No C: 6 leitores + 3 escritores, 3 rodadas, com medição do tempo de espera. Na
 | `violações = N` | Contador de leitor+escritor ou 2 escritores juntos. **Deve ser 0** |
 | Fila de espera | Bloqueados agora |
 | Fora | Quem não está acessando |
-| ⏳N | Quanto cada thread esperou, a medida da inanição |
+| ⏳N | Por quantos eventos cada thread ficou bloqueada, a medida da inanição |
 
 ### 5.2 Prioridade leitor — `leitores_escritores/prioridade_leitor.c`
 ```c
@@ -270,7 +277,7 @@ sem_post(&mutex2);
 **Tela:** quando o escritor chega, leitores novos vão para a fila (presos em `read_try`), o ⏳ cresce nos **leitores** e `violações = 0`.
 **Real:** escritor ≈ 24 ms, leitor ≈ 43 ms. A espera inverteu em relação à outra versão.
 
-▶ **Faça no app:** rode as duas versões com a mesma semente e compare o ⏳ de leitores e escritores.
+▶ **Faça no app:** rode as duas versões (**Rodar programa C**), vá até o **Fim** e compare o ⏳ de leitores e escritores. Confira também os tempos médios de espera na saída do C. Os números variam um pouco a cada execução, mas quem espera mais se inverte.
 
 ### 5.4 Perguntas prováveis
 - *Por que dois mutex na prioridade escritor?* `mutex1` protege `read_count` e `mutex2` protege `write_count`. São contadores independentes; um mutex só serializaria sem necessidade.
@@ -286,13 +293,13 @@ sem_post(&mutex2);
 |---|---|---|
 | `make test` | As soluções terminam com resultado correto, e as versões com deadlock **precisam** travar (controle negativo) | 26/26 OK |
 | `make tsan` | ThreadSanitizer: ausência de **data race** nas versões corrigidas (não prova ausência de deadlock) | Nenhum relatório |
-| `swift test` (em `SyncLab/`) | O motor reproduz deadlock, consistência e exclusão; roda o binário real | 9/9 OK |
+| `swift test` (em `SyncLab/`) | Roda os binários C reais e confere a leitura do trace (ciclo do deadlock, vagas do garçom) | Todos OK |
 | `make bench` | Gráficos de throughput / tempo de espera (precisa de matplotlib) | — |
 
 ## 7. Checklist de autoavaliação (responda sem olhar)
 
-1. Por que `count++` não é atômico? Em quantos passos ele é dividido?
-2. O que é `reg=` na tela e por que dois `reg=` iguais indicam bug?
+1. Por que `count++` não é atômico? Em quantas operações (ler, somar, escrever) ele é dividido?
+2. Se duas threads leem o mesmo valor de `count` antes de escrever, o que acontece? Onde isso aparece na saída do C?
 3. Por que o `cond_wait` está dentro de `while`?
 4. O que acontece se o `cond_wait` não soltasse o mutex?
 5. Quais são as 4 condições de Coffman? Qual cada solução dos filósofos quebra?
@@ -303,6 +310,6 @@ sem_post(&mutex2);
 10. Por que `wrt` é semáforo e não mutex?
 11. Na prioridade leitor, quem passa fome e por quê? E na prioridade escritor?
 12. O que `violações = 0` prova? E o ⏳?
-13. Para que serve a semente? Por que "Nova execução" muda o resultado da PC quebrada mas não o da corrigida?
-14. Qual a diferença entre o modo Simulação e o Execução real?
+13. Por que rodar o programa de novo muda os totais da PC quebrada, mas não os da corrigida?
+14. Como o SyncLab sabe o que as threads fizeram? (O C imprime eventos `@@` com `SYNCLAB_TRACE=1`, o app lê e reproduz.) Por que a tela reproduz depois, em vez de mostrar ao vivo?
 15. O TSan prova que não há deadlock? (Não, só prova a ausência de data race.)

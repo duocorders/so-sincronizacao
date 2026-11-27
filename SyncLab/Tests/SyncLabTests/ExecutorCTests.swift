@@ -18,10 +18,10 @@ func filosofosDoGarcomTerminam() async throws {
     let exec = ExecutorC(versao: .jfGarcom)
     exec.rodar()
     while exec.rodando { try await Task.sleep(for: .milliseconds(100)) }
-    let fim = exec.sim.ultimo
+    let fim = exec.reproducao.ultimo
     #expect(fim.concluido)
     #expect(fim.world.threads.allSatisfy { $0.regs["refeicoes", default: 0] == 5 })
-    #expect(exec.sim.passos.contains { $0.world.semDono[0] != nil })
+    #expect(exec.reproducao.passos.contains { $0.world.semDono[0] != nil })
 }
 
 @MainActor
@@ -30,6 +30,17 @@ func deadlockRealAnimaCiclo() async throws {
     let exec = ExecutorC(versao: .jfDeadlock)
     exec.rodar()
     while exec.rodando { try await Task.sleep(for: .milliseconds(100)) }
-    #expect(exec.sim.ultimo.deadlock)
-    #expect(exec.sim.ultimo.ciclo.count == 5)
+    #expect(exec.reproducao.ultimo.deadlock)
+    #expect(exec.reproducao.ultimo.ciclo.count == 5)
+}
+
+@MainActor
+@Test(.timeLimit(.minutes(1)))
+func grafoRealProvaODeadlock() async throws {
+    let exec = ExecutorC(versao: .jfGrafo)
+    exec.rodar()
+    while exec.rodando { try await Task.sleep(for: .milliseconds(100)) }
+    #expect(exec.linhas.contains { $0.texto.contains("DEADLOCK DETECTADO por ciclo") })
+    #expect(exec.linhas.contains { $0.texto.contains("Filosofo 0 espera pelo garfo que Filosofo 1 segura") })
+    #expect(exec.reproducao.ultimo.deadlock)
 }

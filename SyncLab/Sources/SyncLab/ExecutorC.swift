@@ -56,14 +56,14 @@ final class ExecutorC {
     private var processo: Process?
     private var resto = ""
     private var trace: TraceReal
-    /// Passos da execução real, animados pela mesma tela da simulação.
-    let sim: Simulacao
+    /// Passos da execução real (um por evento do trace), animados na tela.
+    let reproducao: Reproducao
     private(set) var eventos = 0
 
     init(versao: Versao) {
         self.versao = versao
         self.trace = TraceReal(versao: versao)
-        self.sim = Simulacao(versao: versao, passos: TraceReal(versao: versao).passos)
+        self.reproducao = Reproducao(versao: versao, passos: TraceReal(versao: versao).passos)
     }
 
     var comando: String { "./bin/\(versao.binario)" }
@@ -74,31 +74,31 @@ final class ExecutorC {
         resto = ""
         eventos = 0
         trace = TraceReal(versao: versao)
-        sim.carregar(trace.passos, tocar: false)
+        reproducao.carregar(trace.passos, tocar: false)
         codigoSaida = nil
         fim = nil
         execucoes += 1
         rodando = true
         inicio = .now
 
-        let bin = Projeto.caminhoBinario(versao)
-        if FileManager.default.isExecutableFile(atPath: bin.path) {
-            sistema("$ \(comando)")
-            iniciar(["/usr/bin/script", "-q", "/dev/null", bin.path]) { [weak self] codigo in
-                self?.terminou(codigo)
+        // Sempre passa pelo make primeiro: se o .c mudou, o binário é
+        // recompilado; se não mudou, o make não faz nada.
+        sistema("$ make bin/\(versao.binario)")
+        iniciar(["/usr/bin/make", "-s", "bin/\(versao.binario)"], comTrace: false) { [weak self] codigo in
+            guard let self else { return }
+            guard codigo == 0, FileManager.default.isExecutableFile(atPath: Projeto.caminhoBinario(self.versao).path) else {
+                self.sistema("Falha ao compilar \(self.versao.arquivoC).")
+                self.terminou(codigo == 0 ? -1 : codigo)
+                return
             }
-        } else {
-            sistema("Binário não encontrado. Compilando com: make bin/\(versao.binario)")
-            iniciar(["/usr/bin/make", "bin/\(versao.binario)"]) { [weak self] codigo in
-                guard let self else { return }
-                if codigo == 0 {
-                    self.rodando = false
-                    self.execucoes -= 1
-                    self.rodar()
-                } else {
-                    self.terminou(codigo)
-                }
-            }
+            self.executarBinario()
+        }
+    }
+
+    private func executarBinario() {
+        sistema("$ \(comando)")
+        iniciar(["/usr/bin/script", "-q", "/dev/null", Projeto.caminhoBinario(versao).path], comTrace: true) { [weak self] codigo in
+            self?.terminou(codigo)
         }
     }
 
@@ -109,13 +109,13 @@ final class ExecutorC {
 
     // MARK: - Interno
 
-    private func iniciar(_ args: [String], aoTerminar: @escaping @MainActor (Int32) -> Void) {
+    private func iniciar(_ args: [String], comTrace: Bool, aoTerminar: @escaping @MainActor (Int32) -> Void) {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: args[0])
         p.arguments = Array(args.dropFirst())
         p.currentDirectoryURL = Projeto.raiz
         var env = ProcessInfo.processInfo.environment
-        env["SYNCLAB_TRACE"] = "1"
+        env["SYNCLAB_TRACE"] = comTrace ? "1" : "0"
         // Produtor-consumidor gera centenas de milhares de eventos: anima só o começo.
         env["SYNCLAB_TRACE_MAX"] = versao.problema == .produtorConsumidor ? "400" : "5000"
         p.environment = env
@@ -181,7 +181,7 @@ final class ExecutorC {
     private func terminou(_ codigo: Int32) {
         let deadlock = linhas.contains { $0.texto.contains("DEADLOCK DETECTADO") }
         trace.finalizar(deadlock: deadlock, saida: "código \(codigo)")
-        sim.carregar(trace.passos, tocar: true)
+        reproducao.carregar(trace.passos, tocar: true)
         codigoSaida = codigo
         fim = .now
         rodando = false
