@@ -1,12 +1,12 @@
-import type { SimulacaoStore } from '@/modules/simulacao/store'
+import type { ReproducaoStore } from '@/modules/reproducao/store'
 import { Icon } from '@/shared/ui/Icon'
-import { useSim } from '../useSim'
+import { useRep } from '../useRep'
 import { corPapel, iconePapel, suave } from './cores'
 import s from './problemas.module.css'
 
 /** Mostra qual thread executou o último passo, o papel dela e o que fez. */
-export function AtorAgora({ sim }: { sim: SimulacaoStore }) {
-  const v = useSim(sim)
+export function AtorAgora({ rep }: { rep: ReproducaoStore }) {
+  const v = useRep(rep)
   const th = v.atual.ator !== null ? v.atual.world.threads[v.atual.ator] : null
   const cor = th ? corPapel(th.papel) : 'var(--texto-2)'
   return (

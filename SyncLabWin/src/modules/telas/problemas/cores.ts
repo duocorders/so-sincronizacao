@@ -1,4 +1,4 @@
-import type { SimView } from '../useSim'
+import type { RepView } from '../useRep'
 
 export type EstadoFilosofo = 'pensando' | 'comFome' | 'comendo' | 'bloqueado' | 'satisfeito'
 
@@ -28,7 +28,7 @@ export const ICONE_ESTADO: Record<EstadoFilosofo, string> = {
   satisfeito: 'checkmark',
 }
 
-export function estadoFilosofo(v: SimView, i: number): EstadoFilosofo {
+export function estadoFilosofo(v: RepView, i: number): EstadoFilosofo {
   const th = v.atual.world.threads[i]
   if (th.terminou) return 'satisfeito'
   if (v.bloqueada(i)) return 'bloqueado'

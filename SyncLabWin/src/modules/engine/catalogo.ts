@@ -50,13 +50,13 @@ export const VERSOES: Record<VersaoId, VersaoInfo> = {
   jfDeadlock: {
     titulo: 'Deadlock', problema: 'filosofos', icone: 'lock.trianglebadge.exclamationmark',
     arquivoC: 'jantar_filosofos/versao_deadlock.c', binario: 'jf_deadlock',
-    resumo: 'Todos pegam o garfo esquerdo e depois o direito. Uma barreira força a intercalação ruim: o deadlock acontece sempre.',
+    resumo: 'Todos pegam o garfo esquerdo e depois o direito. O programa trava sempre; um monitor acusa o deadlock por timeout (4 s) e encerra.',
     subtitulo: 'Trava sempre: o problema', ehProblema: true, coffmanQuebrada: null,
   },
   jfGrafo: {
     titulo: 'Grafo (detecção)', problema: 'filosofos', icone: 'point.3.connected.trianglepath.dotted',
     arquivoC: 'jantar_filosofos/versao_deadlock_grafo.c', binario: 'jf_deadlock_grafo',
-    resumo: 'Mesma estratégia, sem barreira. O escalonador decide; o grafo de espera prova o deadlock quando surge um ciclo. Troque a semente.',
+    resumo: 'Mesmo erro, mas o deadlock é detectado com prova: uma thread monta o grafo de espera e acha o ciclo.',
     subtitulo: 'Detecta o ciclo de espera', ehProblema: true, coffmanQuebrada: null,
   },
   jfGarcom: {

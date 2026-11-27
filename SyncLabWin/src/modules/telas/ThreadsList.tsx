@@ -1,17 +1,17 @@
 import type { ThreadState } from '@/modules/engine'
-import type { SimulacaoStore } from '@/modules/simulacao/store'
+import type { ReproducaoStore } from '@/modules/reproducao/store'
 import { Icon } from '@/shared/ui/Icon'
-import { useSim, type SimView } from './useSim'
+import { useRep, type RepView } from './useRep'
 import s from './telas.module.css'
 
-function cor(v: SimView, th: ThreadState): string {
+function cor(v: RepView, th: ThreadState): string {
   if (th.terminou) return 'var(--cinza)'
   if (v.bloqueada(th.id)) return 'var(--vermelho)'
   return v.atual.ator === th.id ? 'var(--destaque)' : 'var(--verde)'
 }
 
-export function ThreadsList({ sim }: { sim: SimulacaoStore }) {
-  const v = useSim(sim)
+export function ThreadsList({ rep }: { rep: ReproducaoStore }) {
+  const v = useRep(rep)
   return (
     <div className={s.threads}>
       {v.atual.world.threads.map((th) => (
@@ -19,10 +19,9 @@ export function ThreadsList({ sim }: { sim: SimulacaoStore }) {
           <span className={s.bolinha} style={{ background: cor(v, th) }} />
           <span className={s.threadNome}>{th.nome}</span>
           <span style={{ color: v.bloqueada(th.id) ? 'var(--vermelho)' : 'var(--texto-2)' }}>{v.status(th.id)}</span>
-          {th.regs['reg'] !== undefined && <span className={s.reg}>reg={th.regs['reg']}</span>}
           <span className={s.espaco} />
           {th.passosBloqueado > 0 && (
-            <span className={s.ampulheta} title="Passos que esta thread passou bloqueada">
+            <span className={s.ampulheta} title="Eventos que se passaram enquanto esta thread estava bloqueada">
               <Icon name="hourglass" size={11} />
               {th.passosBloqueado}
             </span>

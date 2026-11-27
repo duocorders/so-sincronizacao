@@ -8,8 +8,9 @@ import s from './telas.module.css'
 const PASSOS = `1. Escolha um problema e uma versão na barra lateral.
    Ícone vermelho = versão que mostra o problema; verde = solução.
 2. Leia o card "Como funciona" e o que deve acontecer.
-3. Avance passo a passo e acompanhe a tela, as threads e o log.
-4. Troque a semente para ver outras intercalações.`
+3. Clique em "Rodar programa C" (Ctrl+Enter): o binário roda com threads reais.
+4. Quando ele terminar, a tela reproduz o que cada thread fez.
+   Use os botões para pausar, voltar ou avançar evento por evento.`
 
 export function BotaoComoUsar() {
   const [aberto, setAberto] = useState(false)
@@ -28,7 +29,7 @@ export function BotaoComoUsar() {
         ))}
         <div className={s.ajudaSep} />
         <div className={s.ajudaRodape}>
-          Cada passo executa UMA instrução atômica de UMA thread, escolhida pelo escalonador. A linha de C mostrada é a que acabou de rodar.
+          Cada evento foi impresso por uma thread real do programa C (linhas "@@ ..." do trace). A ordem é a que o sistema operacional escolheu: rodando de novo, a ordem pode mudar.
         </div>
       </div>
     </Popover>

@@ -1,13 +1,13 @@
 import type { VersaoId } from './catalogo'
 import { VERSOES } from './catalogo'
-import { BUFFER_SIZE, GARCOM_SEM, NUM_FILOSOFOS } from './cenarios'
-import { encontrarCiclo } from './executor'
+import { encontrarCiclo } from './grafo'
+import { INDICE_GARCOM, NUM_FILOSOFOS, TAMANHO_BUFFER } from './programaC'
 import type { Aresta, Snapshot, World } from './types'
 import { criarThread, criarWorld, getVar, incReg, incVar, setVar } from './world'
 
 /**
  * Converte os eventos "@@ ..." emitidos pelos programas C (include/trace.h)
- * nos mesmos Snapshots que a simulação usa (tradução de TraceReal.swift).
+ * em Snapshots (uma foto do estado por evento) que a tela anima (tradução de TraceReal.swift).
  */
 export class TraceReal {
   readonly versao: VersaoId
@@ -31,7 +31,7 @@ export class TraceReal {
       }
       case 'produtorConsumidor':
         this.w = criarWorld([{ nome: 'mutex', valor: 1, binario: true }], ['not_full', 'not_empty'])
-        this.w.arrays['buffer'] = Array<number>(BUFFER_SIZE).fill(0)
+        this.w.arrays['buffer'] = Array<number>(TAMANHO_BUFFER).fill(0)
         setVar(this.w, 'esperado', 80_000)
         nomes = [1, 2, 3, 4].map((i) => `P${i}`).concat([1, 2, 3, 4].map((i) => `C${i}`))
         break
@@ -42,7 +42,7 @@ export class TraceReal {
     }
     nomes.forEach((n, i) => {
       const papel = ({ F: 'filosofo', P: 'produtor', C: 'consumidor', L: 'leitor' } as Record<string, string>)[n[0]] ?? 'escritor'
-      this.w.threads.push(criarThread({ id: i, nome: n, papel, prog: 0, fase: papel === 'filosofo' ? 'pensando' : 'fora' }))
+      this.w.threads.push(criarThread({ id: i, nome: n, papel, fase: papel === 'filosofo' ? 'pensando' : 'fora' }))
       this.indicePorNome.set(n, i)
     })
     this.registrar(null, `Programa C iniciado: ${nomes.length} threads reais (pthreads).`, `./bin/${VERSOES[versao].binario}`)
@@ -102,15 +102,15 @@ export class TraceReal {
         break
       case 'GARCOM_ESPERA':
         this.esperandoGarcom.add(t)
-        this.registrar(t, `${nome} pede permissão ao garçom (vagas: ${w.sems[GARCOM_SEM]}).`, 'sem_wait(&garcom);')
+        this.registrar(t, `${nome} pede permissão ao garçom (vagas: ${w.sems[INDICE_GARCOM]}).`, 'sem_wait(&garcom);')
         break
       case 'GARCOM_ENTRA':
         this.esperandoGarcom.delete(t)
-        w.sems[GARCOM_SEM] -= 1
+        w.sems[INDICE_GARCOM] -= 1
         this.registrar(t, `Garçom deixa ${nome} tentar comer.`, 'sem_wait(&garcom);')
         break
       case 'GARCOM_SAI':
-        w.sems[GARCOM_SEM] += 1
+        w.sems[INDICE_GARCOM] += 1
         this.registrar(t, `${nome} libera a vaga do garçom.`, 'sem_post(&garcom);')
         break
 
@@ -118,22 +118,22 @@ export class TraceReal {
       case 'PUT':
         if (n.length !== 3) break
         w.arrays['buffer'][n[0]] = n[1]
-        setVar(w, 'in', (n[0] + 1) % BUFFER_SIZE)
+        setVar(w, 'in', (n[0] + 1) % TAMANHO_BUFFER)
         incVar(w, 'produzidos')
         th.fase = 'produzindo'
         this.atualizarCount(n[2])
         this.registrar(t, `${nome} coloca o item ${n[1]} em buffer[${n[0]}] → count = ${n[2]}.`,
-          'buffer[in] = item; in = (in + 1) % BUFFER_SIZE; count++;')
+          'buffer[in] = item; in = (in + 1) % TAMANHO_BUFFER; count++;')
         break
       case 'GET':
         if (n.length !== 3) break
         w.arrays['buffer'][n[0]] = 0
-        setVar(w, 'out', (n[0] + 1) % BUFFER_SIZE)
+        setVar(w, 'out', (n[0] + 1) % TAMANHO_BUFFER)
         incVar(w, 'consumidos')
         th.fase = 'consumindo'
         this.atualizarCount(n[2])
         this.registrar(t, `${nome} retira o item ${n[1]} de buffer[${n[0]}] → count = ${n[2]}.`,
-          'item = buffer[out]; out = (out + 1) % BUFFER_SIZE; count--;')
+          'item = buffer[out]; out = (out + 1) % TAMANHO_BUFFER; count--;')
         break
       case 'DORME': {
         const cv = p.length > 2 && p[2] === 'not_empty' ? 1 : 0
@@ -219,7 +219,7 @@ export class TraceReal {
     for (const [t, g] of this.esperandoGarfo) {
       if (w.semDono[g] !== null && w.semDono[g] !== t) b.add(t)
     }
-    if (w.sems.length > 0 && this.versao === 'jfGarcom' && w.sems[GARCOM_SEM] === 0) {
+    if (w.sems.length > 0 && this.versao === 'jfGarcom' && w.sems[INDICE_GARCOM] === 0) {
       for (const t of this.esperandoGarcom) b.add(t)
     }
     for (const th of w.threads) if (th.cvEspera !== null) b.add(th.id)

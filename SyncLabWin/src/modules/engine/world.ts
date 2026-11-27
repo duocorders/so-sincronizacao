@@ -15,9 +15,9 @@ export function criarWorld(semaforos: SemaforoDef[], condicoes: string[] = []): 
 }
 
 export function criarThread(
-  t: Pick<ThreadState, 'id' | 'nome' | 'papel' | 'prog'> & Partial<Pick<ThreadState, 'regs' | 'fase'>>,
+  t: Pick<ThreadState, 'id' | 'nome' | 'papel'> & Partial<Pick<ThreadState, 'regs' | 'fase'>>,
 ): ThreadState {
-  return { pc: 0, regs: {}, cvEspera: null, fase: 'inicio', terminou: false, passosBloqueado: 0, ...t }
+  return { regs: {}, cvEspera: null, fase: 'inicio', terminou: false, passosBloqueado: 0, ...t }
 }
 
 /** Equivalente a `w["x"]` do Swift: valor ausente vale 0 (sem criar a chave). */

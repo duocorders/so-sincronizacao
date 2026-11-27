@@ -31,8 +31,8 @@ describe('store da execução real', () => {
     expect(st.rodando).toBe(false)
     expect(st.eventos).toBe(1)
     expect(st.linhas.map((l) => l.texto)).toEqual(['$ ./bin/jf_deadlock', 'F0 pensando'])
-    expect(st.sim.getState().passos.length).toBe(3) // início + PENSA + fim
-    expect(st.sim.getState().tocando).toBe(true)
+    expect(st.rep.getState().passos.length).toBe(3) // início + PENSA + fim
+    expect(st.rep.getState().tocando).toBe(true)
   })
 
   test('depois de descartada, eventos atrasados não mexem na store', () => {

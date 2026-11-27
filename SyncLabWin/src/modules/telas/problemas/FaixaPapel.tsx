@@ -1,6 +1,6 @@
-import type { SimulacaoStore } from '@/modules/simulacao/store'
+import type { ReproducaoStore } from '@/modules/reproducao/store'
 import { Icon } from '@/shared/ui/Icon'
-import { useSim } from '../useSim'
+import { useRep } from '../useRep'
 import { suave } from './cores'
 import s from './problemas.module.css'
 
@@ -9,12 +9,12 @@ interface Props {
   icone: string
   cor: string
   papel: string
-  sim: SimulacaoStore
+  rep: ReproducaoStore
 }
 
 /** Uma linha com todas as threads de um papel e o estado de cada uma. */
-export function FaixaPapel({ titulo, icone, cor, papel, sim }: Props) {
-  const v = useSim(sim)
+export function FaixaPapel({ titulo, icone, cor, papel, rep }: Props) {
+  const v = useRep(rep)
   return (
     <div className={s.faixa}>
       <span className={`${s.faixaTitulo} rotulo`} style={{ color: cor }}><Icon name={icone} size={13} />{titulo}</span>

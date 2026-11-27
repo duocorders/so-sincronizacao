@@ -1,14 +1,14 @@
 import { isDeadlock, VERSOES } from '@/modules/engine'
-import type { SimulacaoStore } from '@/modules/simulacao/store'
+import type { ReproducaoStore } from '@/modules/reproducao/store'
 import { GroupBox } from '@/shared/ui/GroupBox'
 import { Icon } from '@/shared/ui/Icon'
-import { useSim } from './useSim'
+import { useRep } from './useRep'
 import s from './telas.module.css'
 
 const CONDICOES = ['Exclusão mútua', 'Posse e espera', 'Não preempção', 'Espera circular']
 
-export function GrupoCoffman({ sim }: { sim: SimulacaoStore }) {
-  const v = useSim(sim)
+export function GrupoCoffman({ rep }: { rep: ReproducaoStore }) {
+  const v = useRep(rep)
   const deadlock = isDeadlock(v.atual)
   return (
     <GroupBox title="Condições de Coffman">

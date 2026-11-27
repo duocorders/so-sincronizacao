@@ -10,9 +10,10 @@ interface Props {
   title?: string
   ariaLabel: string
   width?: number
+  disabled?: boolean
 }
 
-export function Slider({ min, max, step = 1, value, onChange, title, ariaLabel, width }: Props) {
+export function Slider({ min, max, step = 1, value, onChange, title, ariaLabel, width, disabled }: Props) {
   const pct = max > min ? ((value - min) / (max - min)) * 100 : 0
   const estilo = { '--pct': `${pct}%`, width, flex: width ? 'none' : 1 } as CSSProperties
   return (
@@ -25,6 +26,7 @@ export function Slider({ min, max, step = 1, value, onChange, title, ariaLabel, 
       value={value}
       title={title}
       aria-label={ariaLabel}
+      disabled={disabled}
       style={estilo}
       onChange={(e) => onChange(Number(e.target.value))}
     />

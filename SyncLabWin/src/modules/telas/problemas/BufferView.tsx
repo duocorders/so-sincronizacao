@@ -1,7 +1,7 @@
 import { getVar, type World } from '@/modules/engine'
-import type { SimulacaoStore } from '@/modules/simulacao/store'
+import type { ReproducaoStore } from '@/modules/reproducao/store'
 import { Icon } from '@/shared/ui/Icon'
-import { useSim } from '../useSim'
+import { useRep } from '../useRep'
 import { AtorAgora } from './AtorAgora'
 import { FaixaPapel } from './FaixaPapel'
 import s from './problemas.module.css'
@@ -19,8 +19,8 @@ function filaCV(nome: string, fila: number[], w: World): string {
   return `${nome}: ` + (fila.length === 0 ? 'ninguém' : fila.map((i) => w.threads[i].nome).join(', '))
 }
 
-export function BufferView({ sim }: { sim: SimulacaoStore }) {
-  const v = useSim(sim)
+export function BufferView({ rep }: { rep: ReproducaoStore }) {
+  const v = useRep(rep)
   const w = v.atual.world
   const buf = w.arrays['buffer'] ?? []
   const val = (k: string) => getVar(w, k)
@@ -28,8 +28,8 @@ export function BufferView({ sim }: { sim: SimulacaoStore }) {
 
   return (
     <div className={s.coluna}>
-      <AtorAgora sim={sim} />
-      <FaixaPapel titulo="Produtores" icone="arrow.down.circle.fill" cor="var(--cor-produtor)" papel="produtor" sim={sim} />
+      <AtorAgora rep={rep} />
+      <FaixaPapel titulo="Produtores" icone="arrow.down.circle.fill" cor="var(--cor-produtor)" papel="produtor" rep={rep} />
       <div className={s.buffer}>
         {buf.map((x, i) => (
           <div key={i} className={s.slot}>
@@ -42,7 +42,7 @@ export function BufferView({ sim }: { sim: SimulacaoStore }) {
           </div>
         ))}
       </div>
-      <FaixaPapel titulo="Consumidores" icone="arrow.up.circle.fill" cor="var(--cor-consumidor)" papel="consumidor" sim={sim} />
+      <FaixaPapel titulo="Consumidores" icone="arrow.up.circle.fill" cor="var(--cor-consumidor)" papel="consumidor" rep={rep} />
 
       {val('count') < 0 && (
         <div className={s.alerta}>

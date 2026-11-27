@@ -1,12 +1,12 @@
 import { VERSOES } from '@/modules/engine'
-import type { SimulacaoStore } from '@/modules/simulacao/store'
+import type { ReproducaoStore } from '@/modules/reproducao/store'
 import { Icon } from '@/shared/ui/Icon'
 import { corCss, textoBanner } from './faixa'
-import { useSim } from './useSim'
+import { useRep } from './useRep'
 import s from './telas.module.css'
 
-export function Banner({ sim }: { sim: SimulacaoStore }) {
-  const v = useSim(sim)
+export function Banner({ rep }: { rep: ReproducaoStore }) {
+  const v = useRep(rep)
   const faixa = textoBanner(v.atual, VERSOES[v.versao].problema)
   if (!faixa) return null
   return (

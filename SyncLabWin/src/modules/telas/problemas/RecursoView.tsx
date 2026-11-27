@@ -1,8 +1,8 @@
 import { getVar, type ThreadState, type World } from '@/modules/engine'
-import type { SimulacaoStore } from '@/modules/simulacao/store'
+import type { ReproducaoStore } from '@/modules/reproducao/store'
 import { GroupBox } from '@/shared/ui/GroupBox'
 import { Icon } from '@/shared/ui/Icon'
-import { useSim, type SimView } from '../useSim'
+import { useRep, type RepView } from '../useRep'
 import { AtorAgora } from './AtorAgora'
 import { gradiente, suave } from './cores'
 import s from './problemas.module.css'
@@ -11,7 +11,7 @@ function corRecurso(w: World): string {
   return getVar(w, 'escrevendo') > 0 ? 'var(--roxo)' : getVar(w, 'lendo') > 0 ? 'var(--azul)' : 'var(--texto-2)'
 }
 
-function Ficha({ th, v }: { th: ThreadState; v: SimView }) {
+function Ficha({ th, v }: { th: ThreadState; v: RepView }) {
   const leitor = th.papel === 'leitor'
   const ativo = v.atual.ator === th.id
   const cor = th.terminou ? 'var(--cinza)' : leitor ? 'var(--azul)' : 'var(--roxo)'
@@ -26,8 +26,8 @@ function Ficha({ th, v }: { th: ThreadState; v: SimView }) {
   )
 }
 
-export function RecursoView({ sim }: { sim: SimulacaoStore }) {
-  const v = useSim(sim)
+export function RecursoView({ rep }: { rep: ReproducaoStore }) {
+  const v = useRep(rep)
   const w = v.atual.world
   const dentro = w.threads.filter((t) => t.fase === 'lendo' || t.fase === 'escrevendo')
   const esperando = w.threads.filter((t) => v.bloqueada(t.id))
@@ -37,7 +37,7 @@ export function RecursoView({ sim }: { sim: SimulacaoStore }) {
 
   return (
     <div className={s.coluna}>
-      <AtorAgora sim={sim} />
+      <AtorAgora rep={rep} />
       <div className={s.legendaPapeis}>
         <span className="rotulo" style={{ color: 'var(--azul)' }}><Icon name="book.fill" size={12} />Leitores (vários ao mesmo tempo)</span>
         <span className="rotulo" style={{ color: 'var(--roxo)' }}><Icon name="pencil" size={12} />Escritores (acesso exclusivo)</span>

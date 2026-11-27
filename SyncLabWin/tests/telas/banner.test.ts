@@ -1,21 +1,22 @@
 import { describe, expect, test } from 'vitest'
-import { criarCenario, executar, setVar, type Snapshot } from '@/modules/engine'
+import { setVar } from '@/modules/engine'
 import { textoBanner } from '@/modules/telas/faixa'
+import { passosDoTrace } from '../helpers/traces'
 
-const ultimo = (v: Parameters<typeof criarCenario>[0], s = 1): Snapshot => {
-  const p = executar(criarCenario(v), s)
-  return p[p.length - 1]
+const ultimo = (binario: string, versao: Parameters<typeof passosDoTrace>[1]) => {
+  const { passos } = passosDoTrace(binario, versao)
+  return passos[passos.length - 1]
 }
 
 describe('textoBanner', () => {
-  test('deadlock mostra o ciclo fechado', () => {
-    const b = textoBanner(ultimo('jfDeadlock'), 'filosofos')
-    expect(b?.texto).toBe('DEADLOCK: espera circular F0 → F1 → F2 → F3 → F4 → F0')
+  test('deadlock real mostra o ciclo fechado', () => {
+    const b = textoBanner(ultimo('jf_deadlock', 'jfDeadlock'), 'filosofos')
+    expect(b?.texto).toMatch(/^DEADLOCK: espera circular (F\d → ){5}F\d$/)
     expect(b?.cor).toBe('vermelho')
   })
 
   test('produtor-consumidor com atualizações perdidas', () => {
-    const s = ultimo('pcCorrigida')
+    const s = structuredClone(ultimo('pc_corrigida', 'pcCorrigida'))
     setVar(s.world, 'perdidas', 2)
     setVar(s.world, 'count', 2)
     const b = textoBanner(s, 'produtorConsumidor')
@@ -23,13 +24,13 @@ describe('textoBanner', () => {
     expect(b?.cor).toBe('laranja')
   })
 
-  test('filósofos concluídos', () => {
-    const b = textoBanner(ultimo('jfGarcom'), 'filosofos')
-    expect(b?.texto).toBe('Concluído: todos comeram, 15 refeições, sem deadlock.')
+  test('filósofos do garçom concluídos', () => {
+    const b = textoBanner(ultimo('jf_garcom', 'jfGarcom'), 'filosofos')
+    expect(b?.texto).toBe('Concluído: todos comeram, 25 refeições, sem deadlock.')
     expect(b?.cor).toBe('verde')
   })
 
-  test('passo intermediário não tem faixa', () => {
-    expect(textoBanner(executar(criarCenario('jfGarcom'), 1)[3], 'filosofos')).toBeNull()
+  test('evento intermediário não tem faixa', () => {
+    expect(textoBanner(passosDoTrace('jf_garcom', 'jfGarcom').passos[3], 'filosofos')).toBeNull()
   })
 })

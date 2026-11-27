@@ -1,6 +1,6 @@
-import { GARCOM_SEM, getReg, NUM_FILOSOFOS } from '@/modules/engine'
-import type { SimulacaoStore } from '@/modules/simulacao/store'
-import { useSim } from '../useSim'
+import { INDICE_GARCOM, getReg, NUM_FILOSOFOS } from '@/modules/engine'
+import type { ReproducaoStore } from '@/modules/reproducao/store'
+import { useRep } from '../useRep'
 import { COR_ESTADO, estadoFilosofo, suave } from './cores'
 import { FilosofoView } from './FilosofoView'
 import { GarfoView } from './GarfoView'
@@ -13,8 +13,8 @@ import s from './problemas.module.css'
 const n = NUM_FILOSOFOS
 const indices = Array.from({ length: n }, (_, i) => i)
 
-export function MesaView({ sim }: { sim: SimulacaoStore }) {
-  const v = useSim(sim)
+export function MesaView({ rep }: { rep: ReproducaoStore }) {
+  const v = useRep(rep)
   const st = v.atual
   const [ref, { largura, altura }] = useTamanho<HTMLDivElement>()
   const c = { x: largura / 2, y: altura / 2 }
@@ -76,7 +76,7 @@ export function MesaView({ sim }: { sim: SimulacaoStore }) {
           </>
         )}
       </div>
-      <LegendaFilosofos garcom={v.versao === 'jfGarcom' ? st.world.sems[GARCOM_SEM] : null} />
+      <LegendaFilosofos garcom={v.versao === 'jfGarcom' ? st.world.sems[INDICE_GARCOM] : null} />
     </div>
   )
 }

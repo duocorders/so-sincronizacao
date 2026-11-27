@@ -5,14 +5,14 @@ import { VERSOES } from './catalogo'
 
 export const COMO_FUNCIONA: Record<VersaoId, string[]> = {
   jfDeadlock: [
-    'Cada filósofo pega o garfo da ESQUERDA e depois o da DIREITA.',
-    'Uma barreira faz todos pegarem o garfo esquerdo antes de qualquer um tentar o direito.',
-    'Assim cada um segura um garfo e espera o do vizinho, que nunca será solto.',
+    'Cada filósofo (uma thread real) pega o garfo da ESQUERDA e depois o da DIREITA.',
+    'Na 1ª refeição, uma barreira faz todos começarem juntos e uma pausa dá tempo de todos pegarem o garfo esquerdo. Isso só garante que o problema apareça sempre.',
+    'Cada um fica segurando um garfo e esperando o do vizinho. Uma thread monitor vê que ninguém avançou em 4 s, acusa DEADLOCK e encerra o programa.',
   ],
   jfGrafo: [
-    'Mesma estratégia (esquerda e depois direita), mas sem barreira: o escalonador decide a ordem.',
-    'Montamos um grafo de espera: a seta A → B significa que A espera um garfo que está com B.',
-    'Se as setas formam um ciclo, temos a prova de que há deadlock.',
+    'Mesmo erro (esquerda e depois direita) e o mesmo empurrão inicial para o ciclo se formar.',
+    'Cada filósofo anota qual garfo está esperando, e o programa sabe quem segura cada garfo.',
+    'Uma thread detectora monta o grafo de espera (A → B: A espera um garfo que está com B). Se achar um ciclo, é prova de deadlock: imprime a cadeia e encerra.',
   ],
   jfGarcom: [
     'Antes de pegar garfos, o filósofo pede permissão a um garçom (sem_wait).',
@@ -47,12 +47,12 @@ export const COMO_FUNCIONA: Record<VersaoId, string[]> = {
 }
 
 export const RESULTADO_ESPERADO: Record<VersaoId, string> = {
-  jfDeadlock: 'Deve TRAVAR: os 5 filósofos ficam bloqueados (vermelho) e aparece o ciclo F0 → F1 → F2 → F3 → F4 → F0.',
-  jfGrafo: 'Depende da semente: às vezes todos comem, às vezes surge um ciclo e o programa trava. Clique em "Nova execução" até ver os dois casos.',
-  jfGarcom: 'Nunca deve travar. Todos terminam as refeições, e no máximo 4 filósofos estão "tentando" ao mesmo tempo.',
-  jfOrdenacao: 'Nunca deve travar. Todos terminam as refeições, e o ciclo de espera nunca se fecha.',
-  pcQuebrada: 'Deve dar ERRADO: em muitas sementes aparecem "atualizações perdidas" e count fica diferente das posições ocupadas, às vezes até travando.',
-  pcCorrigida: 'Deve dar CERTO: todos os itens produzidos são consumidos e count termina em 0, em qualquer semente.',
+  jfDeadlock: 'Deve TRAVAR: os 5 filósofos ficam bloqueados (vermelho), cada um com um garfo, e aparece o ciclo F0 → F1 → F2 → F3 → F4 → F0. Depois de uns 4 s o programa C imprime "DEADLOCK DETECTADO" e é encerrado.',
+  jfGrafo: 'Deve TRAVAR, e o programa C prova isso sem esperar tempo nenhum: imprime "Filósofo 0 espera pelo garfo que Filósofo 1 segura…" até a cadeia voltar ao Filósofo 0.',
+  jfGarcom: 'Nunca deve travar. Cada filósofo come 5 vezes, e no máximo 4 estão "tentando" ao mesmo tempo.',
+  jfOrdenacao: 'Nunca deve travar. Cada filósofo come 5 vezes, e o ciclo de espera nunca se fecha.',
+  pcQuebrada: 'Deve dar ERRADO: os totais saem diferentes de 80 000, count final não é 0, e os números mudam cada vez que você roda. A tela anima só os primeiros 400 eventos.',
+  pcCorrigida: 'Deve dar CERTO: 80 000 produzidos, 80 000 consumidos, somas iguais e count final 0, em toda execução. A tela anima só os primeiros 400 eventos.',
   lePrioLeitor: 'Nunca há leitor e escritor juntos (violações = 0). Os escritores podem esperar bastante (veja o ⏳ ao lado deles).',
   lePrioEscritor: 'Nunca há leitor e escritor juntos (violações = 0). Agora são os leitores que esperam mais quando há escritores.',
 }
@@ -63,16 +63,17 @@ const O_QUE_OBSERVAR: Record<ProblemaId, string[]> = {
     'Garfo perto de um filósofo = está com ele. Garfo no meio = livre.',
     'Setas tracejadas = quem espera quem. Setas vermelhas grossas = ciclo (deadlock).',
     'Condições de Coffman: as 4 precisam valer para haver deadlock.',
+    'Saída do programa C (painel lateral): a mensagem do monitor ou do detector aparece em vermelho.',
   ],
   produtorConsumidor: [
     'Buffer: as caixas verdes têm itens. in ↓ é onde o próximo item entra, out ↑ é de onde o próximo sai.',
     'count deve ser sempre igual às posições ocupadas. Se ficar vermelho, houve race condition.',
-    'Na lista de threads, reg=… mostra o valor que a thread leu para o registrador e ainda vai escrever.',
+    'Saída do programa C (painel lateral): os totais finais. É ali que a race condition aparece.',
   ],
   leitoresEscritores: [
     'Caixa do dado: azul = leitores lendo, roxo = escritor escrevendo.',
     'Fila de espera: quem está bloqueado agora.',
-    '⏳ na lista de threads: por quantos passos cada uma ficou bloqueada (mostra a inanição).',
+    '⏳ na lista de threads: por quantos eventos cada uma ficou bloqueada (mostra a inanição).',
   ],
 }
 
@@ -81,11 +82,10 @@ export function oQueObservar(v: VersaoId): string[] {
 }
 
 export const AJUDA_CONTROLES: { icone: string; texto: string }[] = [
-  { icone: 'backward.end.fill', texto: 'Reiniciar: volta ao passo 0, estado inicial' },
-  { icone: 'backward.frame.fill', texto: 'Voltar: desfaz o último passo (←)' },
-  { icone: 'play.fill', texto: 'Executar/Pausar: avança sozinho na velocidade escolhida (espaço)' },
-  { icone: 'forward.frame.fill', texto: 'Avançar: executa UMA instrução atômica de UMA thread (→)' },
+  { icone: 'terminal.fill', texto: 'Rodar programa C: roda o binário com threads reais (Ctrl+Enter)' },
+  { icone: 'play.fill', texto: 'Reproduzir/Pausar: mostra sozinho o que as threads fizeram (espaço)' },
+  { icone: 'backward.frame.fill', texto: 'Voltar: um evento para trás (←)' },
+  { icone: 'forward.frame.fill', texto: 'Avançar: um evento para frente (→)' },
+  { icone: 'backward.end.fill', texto: 'Início: volta ao começo da execução' },
   { icone: 'forward.end.fill', texto: 'Fim: pula para o resultado final' },
-  { icone: 'shuffle', texto: 'Nova execução: sorteia outra semente = outra ordem de escalonamento' },
-  { icone: 'terminal.fill', texto: 'Rodar programa C (modo Execução real): roda o binário com threads reais (Ctrl+Enter)' },
 ]

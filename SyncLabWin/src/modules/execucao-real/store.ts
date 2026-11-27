@@ -1,9 +1,9 @@
 import { createStore, type StoreApi } from 'zustand/vanilla'
 import { classificar, TraceReal, VERSOES, type TipoLinha, type VersaoId } from '@/modules/engine'
-import { createSimulacaoStore, type SimulacaoStore } from '@/modules/simulacao/store'
+import { createReproducaoStore, type ReproducaoStore } from '@/modules/reproducao/store'
 
 // Equivalente à classe `ExecutorC` de ExecutorC.swift: roda o binário C (pelo processo main do
-// Electron), mostra o printf no console e anima o trace com a mesma tela da simulação.
+// Electron), mostra o printf no console e reproduz na tela os eventos do trace.
 
 /** API exposta pelo preload (window.synclab). */
 export interface SynclabApi {
@@ -30,7 +30,8 @@ export interface ExecutorState {
   fim: number | null
   execucoes: number
   eventos: number
-  sim: SimulacaoStore
+  /** Eventos da execução real, reproduzidos na tela. */
+  rep: ReproducaoStore
   rodar(): void
   parar(): void
   /** Solta as assinaturas e mata o processo (troca de versão/modo). */
@@ -82,7 +83,7 @@ export function createExecutorStore(versao: VersaoId, api: SynclabApi): Executor
       soltar()
       const deadlock = get().linhas.some((l) => l.texto.includes('DEADLOCK DETECTADO'))
       trace.finalizar(deadlock, `código ${codigo ?? 'interrompido'}`)
-      get().sim.getState().carregar([...trace.passos], true)
+      get().rep.getState().carregar([...trace.passos], true)
       set({ codigoSaida: codigo, fim: Date.now(), rodando: false })
     }
 
@@ -96,12 +97,12 @@ export function createExecutorStore(versao: VersaoId, api: SynclabApi): Executor
       fim: null,
       execucoes: 0,
       eventos: 0,
-      sim: createSimulacaoStore(versao, { passos: [...trace.passos] }),
+      rep: createReproducaoStore(versao, [...trace.passos]),
       rodar: () => {
         if (get().rodando) return
         trace = new TraceReal(versao)
         pendentes = []
-        get().sim.getState().carregar([...trace.passos], false)
+        get().rep.getState().carregar([...trace.passos], false)
         set((s) => ({ linhas: [], eventos: 0, codigoSaida: null, fim: null, execucoes: s.execucoes + 1, rodando: true, inicio: Date.now() }))
         sistema(`$ ${comando}`)
         cancelar = [api.onLinha(aoLinha), api.onFim(aoFim), api.onErro(sistema)]
