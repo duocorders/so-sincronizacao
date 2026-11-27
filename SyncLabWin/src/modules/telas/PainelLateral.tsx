@@ -17,7 +17,13 @@ export function PainelLateral({ sim, console }: Props) {
   const v = useSim(sim)
   const logRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    logRef.current?.querySelector('[data-atual="true"]')?.scrollIntoView({ block: 'nearest' })
+    // Rola só a caixa do log (scrollIntoView rolaria o painel inteiro junto).
+    const log = logRef.current
+    const item = log?.querySelector<HTMLElement>('[data-atual="true"]')
+    if (!log || !item) return
+    const topo = item.offsetTop // .log é position: relative, então é o offsetParent
+    if (topo < log.scrollTop) log.scrollTop = topo
+    else if (topo + item.offsetHeight > log.scrollTop + log.clientHeight) log.scrollTop = topo + item.offsetHeight - log.clientHeight
   }, [v.indice, v.passos])
 
   return (

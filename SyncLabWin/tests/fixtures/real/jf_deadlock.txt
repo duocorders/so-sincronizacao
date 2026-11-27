@@ -1,0 +1,43 @@
+=== JANTAR DOS FILOSOFOS — VERSAO COM DEADLOCK ===
+5 filosofos, cada um tentando comer 3 vezes
+
+@@ PENSA F0
+@@ PENSA F3
+@@ PENSA F2
+@@ PENSA F4
+@@ PENSA F1
+@@ FOME F2
+@@ FOME F3
+@@ FOME F4
+@@ FOME F1
+@@ FOME F0
+@@ ESPERA F0 0
+@@ PEGA F0 0
+@@ ESPERA F3 3
+@@ PEGA F3 3
+@@ ESPERA F1 1
+@@ PEGA F1 1
+@@ ESPERA F4 4
+@@ PEGA F4 4
+@@ ESPERA F2 2
+@@ PEGA F2 2
+@@ ESPERA F0 1
+@@ ESPERA F3 4
+@@ ESPERA F1 2
+@@ ESPERA F4 0
+@@ ESPERA F2 3
+
+=====================================================
+DEADLOCK DETECTADO apos 4 segundos sem progresso!
+=====================================================
+Estado de cada filosofo no momento do travamento:
+  Filosofo 0: esperando garfo DIREITO      | refeicoes concluidas: 0/3
+  Filosofo 1: esperando garfo DIREITO      | refeicoes concluidas: 0/3
+  Filosofo 2: esperando garfo DIREITO      | refeicoes concluidas: 0/3
+  Filosofo 3: esperando garfo DIREITO      | refeicoes concluidas: 0/3
+  Filosofo 4: esperando garfo DIREITO      | refeicoes concluidas: 0/3
+
+Repare no padrao circular: cada filosofo consegue o garfo
+da esquerda e fica preso esperando o da direita, que esta
+nas maos do vizinho -- que por sua vez espera o proximo.
+Isso e espera circular, uma das 4 condicoes de deadlock.
