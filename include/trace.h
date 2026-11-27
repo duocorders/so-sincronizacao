@@ -19,6 +19,17 @@
 #include <stdlib.h>
 #include <pthread.h>
 
+/*
+ * Com o trace ligado, a saída do printf vai sem buffer: quando o stdout é um
+ * pipe (o app lendo o programa), o C bufferiza tudo até o fim e a saída só
+ * apareceria quando o programa terminasse. Sem SYNCLAB_TRACE nada muda.
+ */
+__attribute__((constructor, unused))
+static void synclab_trace_init(void) {
+    const char *e = getenv("SYNCLAB_TRACE");
+    if (e && e[0] && e[0] != '0') setvbuf(stdout, NULL, _IONBF, 0);
+}
+
 static pthread_mutex_t synclab_trace_lock = PTHREAD_MUTEX_INITIALIZER;
 static int synclab_trace_ligado = -1;
 static long synclab_trace_total = 0;
