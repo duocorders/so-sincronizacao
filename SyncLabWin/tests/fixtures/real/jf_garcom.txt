@@ -1,0 +1,366 @@
+=== JANTAR DOS FILOSOFOS — SOLUCAO DO GARCOM ===
+5 filosofos, no maximo 4 tentando pegar garfos ao mesmo tempo
+
+Filosofo 0 esta pensando...
+@@ PENSA F0
+Filosofo 1 esta pensando...
+@@ PENSA F1
+Filosofo 2 esta pensando...
+@@ PENSA F2
+Filosofo 3 esta pensando...
+@@ PENSA F3
+Filosofo 4 esta pensando...
+@@ PENSA F4
+@@ FOME F2
+@@ GARCOM_ESPERA F2
+@@ GARCOM_ENTRA F2
+@@ ESPERA F2 2
+@@ PEGA F2 2
+@@ ESPERA F2 3
+@@ PEGA F2 3
+@@ COME F2
+Filosofo 2 esta COMENDO (refeicao 1/5)
+@@ FOME F0
+@@ GARCOM_ESPERA F0
+@@ GARCOM_ENTRA F0
+@@ ESPERA F0 0
+@@ PEGA F0 0
+@@ ESPERA F0 1
+@@ PEGA F0 1
+@@ COME F0
+Filosofo 0 esta COMENDO (refeicao 1/5)
+@@ FOME F1
+@@ GARCOM_ESPERA F1
+@@ GARCOM_ENTRA F1
+@@ ESPERA F1 1
+@@ FOME F3
+@@ GARCOM_ESPERA F3
+@@ GARCOM_ENTRA F3
+@@ ESPERA F3 3
+@@ FOME F4
+@@ GARCOM_ESPERA F4
+@@ SOLTA F2 3
+@@ SOLTA F2 2
+@@ PEGA F3 3
+@@ ESPERA F3 4
+@@ PEGA F3 4
+@@ COME F3
+Filosofo 3 esta COMENDO (refeicao 1/5)
+@@ GARCOM_ENTRA F4
+@@ ESPERA F4 4
+@@ GARCOM_SAI F2
+Filosofo 2 esta pensando...
+@@ PENSA F2
+@@ FOME F2
+@@ GARCOM_ESPERA F2
+@@ SOLTA F0 1
+@@ SOLTA F0 0
+@@ GARCOM_SAI F0
+Filosofo 0 esta pensando...
+@@ PEGA F1 1
+@@ ESPERA F1 2
+@@ PEGA F1 2
+@@ COME F1
+Filosofo 1 esta COMENDO (refeicao 1/5)
+@@ PENSA F0
+@@ GARCOM_ENTRA F2
+@@ ESPERA F2 2
+@@ SOLTA F3 4
+@@ SOLTA F3 3
+@@ GARCOM_SAI F3
+Filosofo 3 esta pensando...
+@@ PEGA F4 4
+@@ ESPERA F4 0
+@@ PEGA F4 0
+@@ COME F4
+Filosofo 4 esta COMENDO (refeicao 1/5)
+@@ PENSA F3
+@@ FOME F3
+@@ GARCOM_ESPERA F3
+@@ GARCOM_ENTRA F3
+@@ ESPERA F3 3
+@@ PEGA F3 3
+@@ ESPERA F3 4
+@@ FOME F0
+@@ GARCOM_ESPERA F0
+@@ SOLTA F1 2
+@@ SOLTA F1 1
+@@ PEGA F2 2
+@@ ESPERA F2 3
+@@ GARCOM_ENTRA F0
+@@ ESPERA F0 0
+@@ GARCOM_SAI F1
+Filosofo 1 esta pensando...
+@@ PENSA F1
+@@ SOLTA F4 0
+@@ SOLTA F4 4
+@@ GARCOM_SAI F4
+Filosofo 4 esta pensando...
+@@ PENSA F4
+@@ PEGA F0 0
+@@ ESPERA F0 1
+@@ PEGA F0 1
+@@ COME F0
+Filosofo 0 esta COMENDO (refeicao 2/5)
+@@ PEGA F3 4
+@@ COME F3
+Filosofo 3 esta COMENDO (refeicao 2/5)
+@@ FOME F1
+@@ GARCOM_ESPERA F1
+@@ GARCOM_ENTRA F1
+@@ ESPERA F1 1
+@@ FOME F4
+@@ GARCOM_ESPERA F4
+@@ SOLTA F0 1
+@@ SOLTA F0 0
+@@ GARCOM_SAI F0
+Filosofo 0 esta pensando...
+@@ PENSA F0
+@@ GARCOM_ENTRA F4
+@@ ESPERA F4 4
+@@ PEGA F1 1
+@@ ESPERA F1 2
+@@ SOLTA F3 4
+@@ SOLTA F3 3
+@@ GARCOM_SAI F3
+Filosofo 3 esta pensando...
+@@ PENSA F3
+@@ PEGA F4 4
+@@ ESPERA F4 0
+@@ PEGA F4 0
+@@ COME F4
+Filosofo 4 esta COMENDO (refeicao 2/5)
+@@ PEGA F2 3
+@@ COME F2
+Filosofo 2 esta COMENDO (refeicao 2/5)
+@@ FOME F0
+@@ GARCOM_ESPERA F0
+@@ GARCOM_ENTRA F0
+@@ ESPERA F0 0
+@@ SOLTA F2 3
+@@ SOLTA F2 2
+@@ GARCOM_SAI F2
+Filosofo 2 esta pensando...
+@@ PENSA F2
+@@ PEGA F1 2
+@@ COME F1
+Filosofo 1 esta COMENDO (refeicao 2/5)
+@@ FOME F3
+@@ GARCOM_ESPERA F3
+@@ GARCOM_ENTRA F3
+@@ ESPERA F3 3
+@@ PEGA F3 3
+@@ ESPERA F3 4
+@@ FOME F2
+@@ GARCOM_ESPERA F2
+@@ SOLTA F4 0
+@@ SOLTA F4 4
+@@ GARCOM_SAI F4
+Filosofo 4 esta pensando...
+@@ PENSA F4
+@@ PEGA F0 0
+@@ ESPERA F0 1
+@@ PEGA F3 4
+@@ COME F3
+Filosofo 3 esta COMENDO (refeicao 3/5)
+@@ GARCOM_ENTRA F2
+@@ ESPERA F2 2
+@@ FOME F4
+@@ GARCOM_ESPERA F4
+@@ SOLTA F1 2
+@@ SOLTA F1 1
+@@ GARCOM_SAI F1
+Filosofo 1 esta pensando...
+@@ PENSA F1
+@@ GARCOM_ENTRA F4
+@@ ESPERA F4 4
+@@ PEGA F0 1
+@@ COME F0
+Filosofo 0 esta COMENDO (refeicao 3/5)
+@@ PEGA F2 2
+@@ ESPERA F2 3
+@@ SOLTA F3 4
+@@ PEGA F4 4
+@@ ESPERA F4 0
+@@ PEGA F2 3
+@@ COME F2
+Filosofo 2 esta COMENDO (refeicao 3/5)
+@@ SOLTA F3 3
+@@ GARCOM_SAI F3
+Filosofo 3 esta pensando...
+@@ PENSA F3
+@@ FOME F1
+@@ GARCOM_ESPERA F1
+@@ GARCOM_ENTRA F1
+@@ ESPERA F1 1
+@@ PEGA F1 1
+@@ ESPERA F1 2
+@@ SOLTA F0 1
+@@ SOLTA F0 0
+@@ GARCOM_SAI F0
+Filosofo 0 esta pensando...
+@@ PENSA F0
+@@ PEGA F4 0
+@@ COME F4
+Filosofo 4 esta COMENDO (refeicao 3/5)
+@@ SOLTA F2 3
+@@ SOLTA F2 2
+@@ GARCOM_SAI F2
+Filosofo 2 esta pensando...
+@@ PENSA F2
+@@ FOME F3
+@@ GARCOM_ESPERA F3
+@@ GARCOM_ENTRA F3
+@@ ESPERA F3 3
+@@ PEGA F3 3
+@@ ESPERA F3 4
+@@ PEGA F1 2
+@@ COME F1
+Filosofo 1 esta COMENDO (refeicao 3/5)
+@@ SOLTA F4 0
+@@ SOLTA F4 4
+@@ GARCOM_SAI F4
+@@ PEGA F3 4
+Filosofo 4 esta pensando...
+@@ COME F3
+Filosofo 3 esta COMENDO (refeicao 4/5)
+@@ PENSA F4
+@@ FOME F0
+@@ GARCOM_ESPERA F0
+@@ GARCOM_ENTRA F0
+@@ ESPERA F0 0
+@@ PEGA F0 0
+@@ ESPERA F0 1
+@@ SOLTA F1 2
+@@ SOLTA F1 1
+@@ GARCOM_SAI F1
+Filosofo 1 esta pensando...
+@@ PENSA F1
+@@ PEGA F0 1
+@@ COME F0
+Filosofo 0 esta COMENDO (refeicao 4/5)
+@@ FOME F2
+@@ GARCOM_ESPERA F2
+@@ GARCOM_ENTRA F2
+@@ ESPERA F2 2
+@@ PEGA F2 2
+@@ ESPERA F2 3
+@@ SOLTA F3 4
+@@ SOLTA F3 3
+@@ GARCOM_SAI F3
+Filosofo 3 esta pensando...
+@@ PENSA F3
+@@ PEGA F2 3
+@@ COME F2
+Filosofo 2 esta COMENDO (refeicao 4/5)
+@@ FOME F1
+@@ GARCOM_ESPERA F1
+@@ GARCOM_ENTRA F1
+@@ ESPERA F1 1
+@@ FOME F4
+@@ GARCOM_ESPERA F4
+@@ GARCOM_ENTRA F4
+@@ ESPERA F4 4
+@@ PEGA F4 4
+@@ ESPERA F4 0
+@@ SOLTA F0 1
+@@ SOLTA F0 0
+@@ GARCOM_SAI F0
+Filosofo 0 esta pensando...
+@@ PENSA F0
+@@ PEGA F1 1
+@@ ESPERA F1 2
+@@ PEGA F4 0
+@@ COME F4
+Filosofo 4 esta COMENDO (refeicao 4/5)
+@@ SOLTA F2 3
+@@ SOLTA F2 2
+@@ GARCOM_SAI F2
+Filosofo 2 esta pensando...
+@@ PENSA F2
+@@ FOME F3
+@@ GARCOM_ESPERA F3
+@@ GARCOM_ENTRA F3
+@@ ESPERA F3 3
+@@ PEGA F3 3
+@@ ESPERA F3 4
+@@ PEGA F1 2
+@@ COME F1
+Filosofo 1 esta COMENDO (refeicao 4/5)
+@@ FOME F0
+@@ GARCOM_ESPERA F0
+@@ GARCOM_ENTRA F0
+@@ ESPERA F0 0
+@@ PEGA F0 0
+@@ ESPERA F0 1
+@@ SOLTA F4 0
+@@ SOLTA F4 4
+@@ GARCOM_SAI F4
+Filosofo 4 esta pensando...
+@@ PENSA F4
+@@ PEGA F3 4
+@@ COME F3
+Filosofo 3 esta COMENDO (refeicao 5/5)
+@@ FOME F4
+@@ GARCOM_ESPERA F4
+@@ GARCOM_ENTRA F4
+@@ ESPERA F4 4
+@@ FOME F2
+@@ GARCOM_ESPERA F2
+@@ SOLTA F1 2
+@@ SOLTA F1 1
+@@ PEGA F0 1
+@@ COME F0
+Filosofo 0 esta COMENDO (refeicao 5/5)
+@@ GARCOM_ENTRA F2
+@@ ESPERA F2 2
+@@ PEGA F2 2
+@@ ESPERA F2 3
+@@ GARCOM_SAI F1
+Filosofo 1 esta pensando...
+@@ PENSA F1
+@@ SOLTA F3 4
+@@ SOLTA F3 3
+@@ GARCOM_SAI F3
+@@ FIM F3
+@@ PEGA F4 4
+@@ ESPERA F4 0
+@@ PEGA F2 3
+@@ COME F2
+Filosofo 2 esta COMENDO (refeicao 5/5)
+@@ FOME F1
+@@ GARCOM_ESPERA F1
+@@ GARCOM_ENTRA F1
+@@ ESPERA F1 1
+@@ SOLTA F2 3
+@@ SOLTA F2 2
+@@ GARCOM_SAI F2
+@@ FIM F2
+@@ SOLTA F0 1
+@@ SOLTA F0 0
+@@ GARCOM_SAI F0
+@@ FIM F0
+@@ PEGA F1 1
+@@ ESPERA F1 2
+@@ PEGA F1 2
+@@ COME F1
+Filosofo 1 esta COMENDO (refeicao 5/5)
+@@ PEGA F4 0
+@@ COME F4
+Filosofo 4 esta COMENDO (refeicao 5/5)
+@@ SOLTA F1 2
+@@ SOLTA F1 1
+@@ GARCOM_SAI F1
+@@ FIM F1
+@@ SOLTA F4 0
+@@ SOLTA F4 4
+@@ GARCOM_SAI F4
+@@ FIM F4
+
+---------------------------------------------------------
+Todos os filosofos terminaram sem deadlock!
+  Filosofo 0 comeu 5 vezes
+  Filosofo 1 comeu 5 vezes
+  Filosofo 2 comeu 5 vezes
+  Filosofo 3 comeu 5 vezes
+  Filosofo 4 comeu 5 vezes

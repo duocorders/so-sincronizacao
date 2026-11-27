@@ -1,0 +1,10 @@
+SyncLab — versão para Windows
+=============================
+
+1. Descompacte o arquivo SyncLab-Windows.zip (botão direito > Extrair tudo).
+2. Abra a pasta SyncLab e dê dois cliques em SyncLab.exe.
+3. Se o Windows mostrar "O Windows protegeu o computador" (SmartScreen),
+   clique em "Mais informações" e depois em "Executar assim mesmo".
+   O aviso aparece porque o app não é assinado digitalmente.
+
+Não é preciso instalar nada: os programas em C já vão compilados dentro do app.

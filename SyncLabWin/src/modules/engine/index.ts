@@ -1,0 +1,7 @@
+export * from './types'
+export * from './world'
+export * from './grafo'
+export * from './programaC'
+export * from './catalogo'
+export * from './explicacoes'
+export * from './traceReal'

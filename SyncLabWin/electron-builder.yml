@@ -1,0 +1,19 @@
+appId: br.synclab.app
+productName: SyncLab
+copyright: SyncLab
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: resources/bin
+    to: bin
+    filter: ['**/*']
+asar: true
+win:
+  target:
+    - target: dir
+      arch: [x64]
+  signAndEditExecutable: false
