@@ -94,7 +94,7 @@ Ciclo de cada filósofo: `pensar → fica com fome → pega garfo 1 → pega gar
 - Às vezes os 5 pegam a esquerda "ao mesmo tempo" e surge o ciclo.
 
 **Na tela:** clique **Nova execução** (troca a semente) até ver os dois desfechos: verde "todos comeram" ou vermelho com o ciclo.
-**No real:** imprime "Filósofo 1 espera pelo garfo que Filósofo 0 segura …" e "essa cadeia fecha um ciclo → espera circular provada".
+**No real:** imprime "Filósofo 0 espera pelo garfo que Filósofo 1 segura …" e "essa cadeia fecha um ciclo → espera circular provada".
 
 🗣 "O deadlock depende da intercalação: nem sempre acontece, e é por isso que é perigoso. Timeout é só suspeita. **Ciclo no grafo é prova.**"
 

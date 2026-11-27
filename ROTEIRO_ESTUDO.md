@@ -180,7 +180,7 @@ Detecção no C: uma thread monitora. Se ninguém termina em **4 s**, imprime "D
 - No C, a 1ª refeição ainda tem barreira para forçar o ciclo. **Na simulação não há barreira**, então às vezes trava e às vezes não.
 
 **ACERTO conceitual:** **ciclo no grafo de espera = prova** de espera circular (com recursos de instância única), enquanto timeout é só suspeita.
-**Tela (sim.):** troque a semente: ora faixa verde ("todos comeram"), ora vermelha com o ciclo. **Real:** imprime "Filósofo 1 espera pelo garfo que Filósofo 0 segura…" e "essa cadeia fecha um ciclo".
+**Tela (sim.):** troque a semente: ora faixa verde ("todos comeram"), ora vermelha com o ciclo. **Real:** imprime "Filósofo 0 espera pelo garfo que Filósofo 1 segura…" e "essa cadeia fecha um ciclo".
 
 ### 4.4 Garçom — `jantar_filosofos/versao_garcom.c`
 ```c
