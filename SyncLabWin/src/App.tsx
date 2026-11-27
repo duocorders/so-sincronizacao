@@ -1,3 +1,6 @@
+import '@/shared/theme/global.css'
+import { ContentView } from '@/modules/telas/ContentView'
+
 export function App() {
-  return <div>SyncLab</div>
+  return <ContentView />
 }
