@@ -76,7 +76,7 @@ Também dá para chamar o binário direto, por exemplo `./bin/jf_garcom`.
 
 **Opção A: usar os `.exe` prontos (sem instalar nada).** Eles vêm dentro do zip da interface.
 
-1. Extraia o `SyncLab-Windows.zip` (veja a [seção 3](#3-interface-no-windows)).
+1. Baixe e extraia o `SyncLab-Windows.zip` (passos 1 e 2 da [seção 3](#3-interface-no-windows)).
 2. Abra a pasta `SyncLab\resources\bin`.
 3. Clique na barra de endereço do Explorador, digite `powershell` e aperte Enter.
 4. Ative os acentos e rode um programa:
@@ -151,7 +151,7 @@ App em Electron + React, na pasta `SyncLabWin/`, com a mesma tela do app de Mac.
 
 **Você precisa de:** Windows 10 ou 11 de 64 bits. Não precisa instalar nada: os programas C já vão compilados dentro do app.
 
-**Passo 1. Consiga o arquivo `SyncLab-Windows.zip`.** Ele não fica no repositório, por causa do tamanho (cerca de 150 MB). Peça a quem mantém o projeto ou [gere num Mac](#4-gerar-o-zip-para-windows).
+**Passo 1. Baixe o [SyncLab-Windows.zip](https://github.com/duocorders/so-sincronizacao/releases/latest/download/SyncLab-Windows.zip)** (cerca de 160 MB). Ele fica na [página de Releases](https://github.com/duocorders/so-sincronizacao/releases/latest), e não dentro do repositório, por causa do tamanho. Se preferir, [gere o seu num Mac](#4-gerar-o-zip-para-windows).
 
 **Passo 2. Extraia o zip:** botão direito → **Extrair tudo**. Não abra o app de dentro do zip.
 
