@@ -16,6 +16,8 @@ Gera `dist/SyncLab-Windows.zip` (pasta `SyncLab/` + `LEIA-ME.txt`). Precisa do m
 
 ## Desenvolvimento
 
+Precisa do Node.js 22.12 ou mais novo. Rode `npm install` antes do primeiro comando.
+
 ```bash
 npm run dev        # abre o app (no Mac usa os binários nativos de ../bin)
 npm test           # Vitest: leitor do trace, reprodução, atalhos, executor
