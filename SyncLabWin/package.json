@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.test.json",
     "lint": "eslint .",
     "test": "vitest run",
-    "dist:win": "make -C .. win && node scripts/copiar-bin.mjs && npm run build && electron-builder --win dir --x64 && node scripts/zip-win.mjs"
+    "dist:win": "make -C .. win && node scripts/copiar-bin.mjs && npm run build && electron-builder --win dir --x64 && node scripts/zip-win.mjs",
+    "postinstall": "install-electron"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.3",
@@ -33,5 +34,8 @@
     "vite": "^8.4.0",
     "vitest": "^4.1.12",
     "zustand": "^5.1.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

@@ -1,0 +1,61 @@
+.preencher { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; gap: var(--e-6); }
+.mesaArea { position: relative; flex: 1; width: 100%; min-height: 0; }
+.abs { position: absolute; transform: translate(-50%, -50%); transition: left 600ms cubic-bezier(0.34, 1.4, 0.64, 1), top 600ms cubic-bezier(0.34, 1.4, 0.64, 1), transform 600ms cubic-bezier(0.34, 1.4, 0.64, 1); }
+.camada { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+
+.mesa { border-radius: 50%; background: radial-gradient(circle, var(--mesa-claro), var(--mesa-escuro)); border: 6px solid var(--mesa-borda); box-shadow: 0 6px 12px rgba(0, 0, 0, 0.35); }
+.prato { width: 38px; height: 38px; border-radius: 50%; background: rgba(255, 255, 255, 0.9); display: flex; align-items: center; justify-content: center; font-size: 17px; box-shadow: inset 0 0 0 5px rgba(255, 255, 255, 0.9), inset 0 0 0 6px rgba(0, 0, 0, 0.15); }
+
+.garfo { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.garfoLivre { background: var(--bg-material); backdrop-filter: blur(6px); border: 1.5px solid rgba(255, 255, 255, 0.15); color: var(--texto-2); box-shadow: 0 0 2px rgba(0, 0, 0, 0.5); }
+.garfoNumero { position: absolute; right: -3px; bottom: -3px; width: 14px; height: 14px; border-radius: 50%; background: rgba(0, 0, 0, 0.7); color: #fff; font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+
+.filosofo { display: flex; flex-direction: column; align-items: center; gap: var(--e-2); }
+.filosofoCirculo { width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; border: 2px solid rgba(255, 255, 255, 0.35); position: relative; transition: background 300ms, box-shadow 300ms; }
+.filosofoAtivo::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 3px solid var(--destaque); }
+.filosofoNome { font-size: var(--t-callout); font-weight: 700; display: flex; gap: var(--e-2); align-items: center; }
+.filosofoRefeicoes { font-size: var(--t-caption2); font-weight: 400; }
+.estadoChip { font-size: var(--t-caption2); font-weight: 500; padding: var(--e-1) var(--e-3); border-radius: var(--r-pilula); }
+
+.legenda { display: flex; align-items: center; gap: var(--e-7); font-size: var(--t-caption); padding: var(--e-3) var(--e-6); border-radius: var(--r-pilula); background: var(--bg-material); backdrop-filter: blur(8px); white-space: nowrap; flex: none; }
+.legendaItem { display: inline-flex; align-items: center; gap: var(--e-2); }
+.legendaPonto { width: 8px; height: 8px; border-radius: 50%; }
+.legendaTraco { width: 16px; height: 3px; border-radius: var(--r-pilula); background: var(--laranja); }
+
+.seta { stroke-dasharray: 7 5; animation: marchar 0.8s linear infinite; fill: none; stroke-linecap: round; }
+@keyframes marchar { to { stroke-dashoffset: -24; } }
+
+/* Ator e faixas de papel */
+.ator { display: flex; align-items: center; gap: var(--e-5); padding: var(--e-5); border-radius: var(--r-grande); width: 100%; }
+.atorTitulo { font-size: var(--t-callout); font-weight: 700; }
+.atorTexto { font-size: var(--t-caption); color: var(--texto-2); }
+.faixa { display: flex; align-items: center; gap: var(--e-5); width: 100%; }
+.faixaTitulo { font-size: var(--t-caption); font-weight: 700; width: 110px; flex: none; }
+.faixaThread { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: var(--e-2) var(--e-5); border-radius: var(--r-grande); border: 2px solid transparent; transition: background 300ms, border-color 300ms; }
+.faixaNome { font-family: var(--fonte-mono); font-size: var(--t-callout); font-weight: 700; }
+.faixaEstado { font-size: 9px; }
+
+/* Buffer */
+.coluna { display: flex; flex-direction: column; align-items: center; gap: var(--e-9); width: 100%; }
+.buffer { display: flex; gap: var(--e-4); }
+.slot { display: flex; flex-direction: column; align-items: center; gap: var(--e-2); }
+.slotCaixa { width: 72px; height: 56px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--texto-2) 40%, transparent); display: flex; align-items: center; justify-content: center; font-family: var(--fonte-mono); font-size: var(--t-title3); font-weight: 700; transition: background 300ms; }
+.slotIndice { font-size: var(--t-caption2); color: var(--texto-2); }
+.ponteiro { font-family: var(--fonte-mono); font-size: var(--t-caption); height: 14px; }
+.metricas { display: grid; grid-template-columns: auto auto; gap: var(--e-4) var(--e-10); }
+.metricaNome { font-size: var(--t-caption); color: var(--texto-2); }
+.metricaValor { font-family: var(--fonte-mono); font-size: var(--t-title3); font-weight: 700; }
+.alerta { display: flex; gap: var(--e-3); align-items: flex-start; font-size: var(--t-callout); color: var(--vermelho); padding: var(--e-4); border-radius: var(--r-grande); background: color-mix(in srgb, var(--vermelho) 12%, transparent); }
+.linhaInfo { display: flex; gap: var(--e-9); font-size: var(--t-callout); }
+
+/* Leitores-escritores */
+.recurso { display: flex; flex-direction: column; align-items: center; gap: var(--e-5); padding: var(--e-8); width: 100%; border-radius: var(--r-xl); border: 2px solid; transition: background 300ms, border-color 300ms; }
+.recursoTitulo { font-size: var(--t-headline); font-weight: 700; }
+.fichas { display: flex; gap: var(--e-4); min-height: 50px; align-items: center; flex-wrap: wrap; }
+.ficha { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--e-2); border-radius: var(--r-grande); animation: surgir 250ms ease-out; }
+@keyframes surgir { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.fichaCirculo { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; }
+.fichaNome { font-size: var(--t-caption); font-weight: 700; }
+.fichaPapel { font-size: 9px; color: var(--texto-2); }
+.contadores { display: flex; gap: var(--e-10); font-family: var(--fonte-mono); font-size: var(--t-callout); }
+.legendaPapeis { display: flex; gap: var(--e-8); font-size: var(--t-caption); font-weight: 700; }

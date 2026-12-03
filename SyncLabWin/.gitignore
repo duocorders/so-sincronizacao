@@ -3,3 +3,6 @@ out
 dist
 resources/bin
 *.tsbuildinfo
+
+# A regra *.mod* da raiz (módulos de kernel) também pegaria os CSS Modules.
+!*.module.css
