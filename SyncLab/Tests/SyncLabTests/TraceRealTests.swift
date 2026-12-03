@@ -8,7 +8,7 @@ import Testing
     var t = TraceReal(versao: .jfDeadlock)
     for i in 0..<5 { t.processar(linha: "ESPERA F\(i) \(i)"); t.processar(linha: "PEGA F\(i) \(i)") }
     for i in 0..<5 { t.processar(linha: "ESPERA F\(i) \((i + 1) % 5)") }
-    t.finalizar(deadlock: true, saida: "código 1")
+    t.finalizar(deadlock: true, codigo: 1)
     let fim = t.passos.last!
     #expect(fim.deadlock)
     #expect(Set(fim.ciclo) == Set(0..<5))

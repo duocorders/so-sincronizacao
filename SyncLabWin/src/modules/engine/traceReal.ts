@@ -187,16 +187,23 @@ export class TraceReal {
     }
   }
 
-  /** Chamado quando o programa termina; `deadlock` vem da própria saída do C. */
-  finalizar(deadlock: boolean, saida: string): void {
+  /**
+   * Chamado quando o programa termina; `deadlock` vem da própria saída do C.
+   * Só conta como concluído se saiu com código 0: parado pelo usuário (null), falha ao abrir
+   * ou erro no meio não provam que deu tudo certo.
+   */
+  finalizar(deadlock: boolean, codigo: number | null): void {
+    const concluido = !deadlock && codigo === 0
     const ultimo = this.passos[this.passos.length - 1] ?? this.snapshot(null, '', '')
     this.passos.push({
       ...ultimo,
-      texto: deadlock ? 'O programa C detectou DEADLOCK e encerrou.' : `Programa C terminou: ${saida}`,
+      texto: deadlock ? 'O programa C detectou DEADLOCK e encerrou.'
+        : concluido ? 'Programa C terminou: código 0'
+        : `O programa C não chegou ao fim (${codigo === null ? 'interrompido' : `código ${codigo}`}).`,
       linhaC: '',
       ator: null,
       travado: deadlock,
-      concluido: !deadlock,
+      concluido,
     })
   }
 

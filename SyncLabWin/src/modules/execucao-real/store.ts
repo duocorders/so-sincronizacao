@@ -82,7 +82,7 @@ export function createExecutorStore(versao: VersaoId, api: SynclabApi): Executor
       descarregar()
       soltar()
       const deadlock = get().linhas.some((l) => l.texto.includes('DEADLOCK DETECTADO'))
-      trace.finalizar(deadlock, `código ${codigo ?? 'interrompido'}`)
+      trace.finalizar(deadlock, codigo)
       get().rep.getState().carregar([...trace.passos], true)
       set({ codigoSaida: codigo, fim: Date.now(), rodando: false })
     }

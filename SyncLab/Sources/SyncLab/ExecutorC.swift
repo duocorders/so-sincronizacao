@@ -180,7 +180,7 @@ final class ExecutorC {
 
     private func terminou(_ codigo: Int32) {
         let deadlock = linhas.contains { $0.texto.contains("DEADLOCK DETECTADO") }
-        trace.finalizar(deadlock: deadlock, saida: "código \(codigo)")
+        trace.finalizar(deadlock: deadlock, codigo: codigo)
         reproducao.carregar(trace.passos, tocar: true)
         codigoSaida = codigo
         fim = .now

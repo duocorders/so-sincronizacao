@@ -15,7 +15,7 @@ Faça no notebook Windows antes de mandar para o professor (~10 min).
   - [ ] ao terminar, a tela reproduz o que as threads reais fizeram;
   - [ ] ← e → mudam o evento; espaço reproduz/pausa.
 - [ ] **Deadlock** e **Grafo**: terminam com "O programa C detectou DEADLOCK e encerrou." e o ciclo na mesa.
-- [ ] **Parar**: rode **Grafo (detecção)** e aperte **Parar** logo em seguida. Aparece "Execução interrompida pelo usuário." e o botão volta a ser **Rodar de novo**.
+- [ ] **Parar**: rode **Deadlock** e aperte **Parar** antes dos 4 s. Aparece "Execução interrompida pelo usuário." e o botão volta a ser **Rodar de novo**. **Não** pode aparecer a faixa verde "Concluído".
 - [ ] Rode o **Deadlock** e, enquanto roda, troque para outra versão. Não pode aparecer saída do programa antigo.
 
 ## Fechamento

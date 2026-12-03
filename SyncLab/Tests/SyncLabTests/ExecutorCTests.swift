@@ -44,3 +44,17 @@ func grafoRealProvaODeadlock() async throws {
     #expect(exec.linhas.contains { $0.texto.contains("Filosofo 0 espera pelo garfo que Filosofo 1 segura") })
     #expect(exec.reproducao.ultimo.deadlock)
 }
+
+@MainActor
+@Test(.timeLimit(.minutes(1)))
+func pararNaoApareceComoConcluido() async throws {
+    let exec = ExecutorC(versao: .jfDeadlock)
+    exec.rodar()
+    while exec.eventos == 0 && exec.rodando { try await Task.sleep(for: .milliseconds(50)) }
+    exec.parar()
+    while exec.rodando { try await Task.sleep(for: .milliseconds(50)) }
+    #expect(exec.codigoSaida != 0)
+    #expect(!exec.reproducao.ultimo.concluido)
+    #expect(!exec.reproducao.ultimo.travado)
+    #expect(exec.reproducao.ultimo.texto.contains("não chegou ao fim"))
+}
