@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { DivisorLinhas } from './linhas'
 
 export interface ProcessoC {
@@ -17,7 +17,20 @@ export function rodarBinario(
   aoFim: (codigo: number | null) => void,
   aoErro: (msg: string) => void = () => {},
 ): ProcessoC {
-  const filho = spawn(caminho, [], { shell: false, windowsHide: true, env, stdio: ['pipe', 'pipe', 'pipe'] })
+  const falhou = (e: unknown) => {
+    aoErro(`Falha ao executar: ${e instanceof Error ? e.message : String(e)}`)
+    aoFim(-1)
+  }
+
+  let filho: ChildProcessWithoutNullStreams
+  try {
+    filho = spawn(caminho, [], { shell: false, windowsHide: true, env, stdio: ['pipe', 'pipe', 'pipe'] })
+  } catch (e) {
+    // Alguns erros (ex.: .exe bloqueado pelo antivírus) são lançados na hora, sem evento 'error'.
+    // Avisa depois de retornar, quando quem chamou já guardou o processo.
+    setImmediate(() => falhou(e))
+    return { pid: undefined, parar: () => {} }
+  }
   const saida = new DivisorLinhas()
   const erro = new DivisorLinhas()
   let terminou = false
@@ -27,8 +40,7 @@ export function rodarBinario(
   filho.on('error', (e) => {
     if (terminou) return
     terminou = true
-    aoErro(`Falha ao executar: ${e.message}`)
-    aoFim(-1)
+    falhou(e)
   })
   filho.on('close', (codigo) => {
     if (terminou) return

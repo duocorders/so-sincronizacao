@@ -10,26 +10,221 @@
 
 ---
 
-## Sumário
+## Por onde começar
 
-- [Requisitos](#requisitos)
-- [Estrutura do repositório](#estrutura-do-repositório)
-- [1. Programas em C](#1-programas-em-c)
-- [2. SyncLab para macOS (Swift)](#2-synclab-para-macos-swift)
-- [3. SyncLab para Windows (Electron + React)](#3-synclab-para-windows-electron--react)
-- [Testes](#testes)
-- [Documentação de estudo](#documentação-de-estudo)
+| Quero… | No Mac | No Windows |
+|---|---|---|
+| Abrir a **interface** | [2. Interface no Mac](#2-interface-no-mac) | [3. Interface no Windows](#3-interface-no-windows) (não instala nada) |
+| Rodar só os **programas em C** | [1.1 No Mac ou no Linux](#11-no-mac-ou-no-linux) | [1.2 No Windows](#12-no-windows) |
+| **Gerar o zip** do app Windows | [4. Gerar o zip para Windows](#4-gerar-o-zip-para-windows) | – |
+
+Para tudo, menos abrir o app Windows pelo zip, baixe o repositório primeiro:
+
+```bash
+git clone https://github.com/duocorders/so-sincronizacao.git
+cd so-sincronizacao
+```
+
+Os comandos abaixo partem sempre dessa pasta.
 
 ---
 
-## Requisitos
+## 1. Programas em C
 
-| Para rodar… | Precisa de |
+### 1.1 No Mac ou no Linux
+
+**Passo 1. Instale o compilador**, se ainda não tiver.
+
+No Mac:
+
+```bash
+xcode-select --install
+```
+
+No Linux (Ubuntu/Debian):
+
+```bash
+sudo apt install build-essential
+```
+
+**Passo 2. Compile tudo:**
+
+```bash
+make -B
+```
+
+> **Por que `-B`?** Os binários que vêm em `bin/` são de Mac com Apple Silicon. O `-B` recompila todos para a sua máquina; só `make` poderia responder "Nothing to be done". Depois da primeira vez, `make` basta.
+
+**Passo 3. Rode a versão que quiser:**
+
+| Comando | Programa | O que deve acontecer |
+|---|---|---|
+| `make run-pc-quebrada` | Produtor-Consumidor sem proteção | ❌ Os totais não batem, e mudam a cada execução |
+| `make run-pc-corrigida` | Produtor-Consumidor com mutex + cond | ✅ 80.000 produzidos e 80.000 consumidos |
+| `make run-le-leitor` | Leitores-Escritores, prioridade leitor | ✅ Sem conflito; escritores podem esperar mais |
+| `make run-le-escritor` | Leitores-Escritores, prioridade escritor | ✅ Sem conflito; escritores passam na frente |
+| `make run-jf-deadlock` | Filósofos, deadlock | ❌ Trava; depois de uns 4 s imprime "DEADLOCK DETECTADO" e encerra |
+| `make run-jf-deadlock-grafo` | Filósofos, detecção por grafo | ❌ Trava; acha o ciclo na hora e imprime a cadeia |
+| `make run-jf-garcom` | Filósofos com garçom (N−1 vagas) | ✅ Cada um come 5 vezes |
+| `make run-jf-ordenacao` | Filósofos com ordem global dos garfos | ✅ Cada um come 5 vezes |
+
+> **`make: *** [run-jf-deadlock] Error 1` é esperado.** Os dois programas de deadlock saem com código 1 de propósito, para avisar que travaram.
+
+Também dá para chamar o binário direto, por exemplo `./bin/jf_garcom`.
+
+### 1.2 No Windows
+
+**Opção A: usar os `.exe` prontos (sem instalar nada).** Eles vêm dentro do zip da interface.
+
+1. Extraia o `SyncLab-Windows.zip` (veja a [seção 3](#3-interface-no-windows)).
+2. Abra a pasta `SyncLab\resources\bin`.
+3. Clique na barra de endereço do Explorador, digite `powershell` e aperte Enter.
+4. Ative os acentos e rode um programa:
+
+```powershell
+chcp 65001
+.\jf_garcom.exe
+```
+
+Os programas são `pc_quebrada.exe`, `pc_corrigida.exe`, `le_prioridade_leitor.exe`, `le_prioridade_escritor.exe`, `jf_deadlock.exe`, `jf_deadlock_grafo.exe`, `jf_garcom.exe` e `jf_ordenacao.exe`. Não abra com dois cliques: a janela fecha assim que o programa termina.
+
+**Opção B: compilar o código, com o WSL (Linux dentro do Windows).**
+
+1. Abra o PowerShell como administrador, rode o comando abaixo e reinicie o computador:
+
+```powershell
+wsl --install
+```
+
+2. Abra o **Ubuntu** pelo menu Iniciar e instale as ferramentas:
+
+```bash
+sudo apt update && sudo apt install -y build-essential git
+```
+
+3. No Ubuntu, baixe o repositório (comandos em [Por onde começar](#por-onde-começar)) e siga os passos 2 e 3 da [seção 1.1](#11-no-mac-ou-no-linux).
+
+### 1.3 Outros comandos
+
+| Comando | O que faz |
 |---|---|
-| Programas em C | `gcc` (ou `clang`) e `make`, no macOS ou no Linux |
-| SyncLab macOS | macOS 14+ e Swift 6 (vem com o Xcode ou com as Command Line Tools) |
-| SyncLab Windows (desenvolver/gerar) | Node.js 20+ e npm; para gerar o `.exe`, também o `mingw-w64` (`brew install mingw-w64`) |
-| SyncLab Windows (só usar) | Windows 10 ou 11, 64 bits. **Não precisa instalar nada.** |
+| `make test` | Roda os testes de corretude |
+| `make tsan` | Verifica com o ThreadSanitizer que as versões corrigidas não têm data race |
+| `make bench` | Roda o benchmark e gera os gráficos (precisa de `python3` e `matplotlib`) |
+| `make win` | Compila os `.exe` para Windows em `bin/win/`, a partir do Mac (precisa do `mingw-w64`) |
+| `make clean` | Apaga `bin/` e os resultados do benchmark |
+
+Para ver os eventos que a interface usa, ligue o trace: `SYNCLAB_TRACE=1 ./bin/jf_garcom`.
+
+---
+
+## 2. Interface no Mac
+
+App nativo em SwiftUI, na pasta `SyncLab/`.
+
+**Você precisa de:** macOS 14 ou mais novo e Xcode 16 ou mais novo.
+
+**Passo 1. Recompile os programas C para o seu Mac** (só na primeira vez):
+
+```bash
+make -B
+```
+
+**Passo 2. Abra o app:**
+
+```bash
+cd SyncLab
+swift run
+```
+
+Na primeira vez ele compila o app, o que leva um pouco. Depois a janela do SyncLab abre. Para fechar, feche a janela e aperte Ctrl+C no terminal.
+
+**Pelo Xcode:** rode `open SyncLab/Package.swift`, escolha o esquema **SyncLab** e aperte ⌘R.
+
+Para usar, veja [Como usar a interface](#5-como-usar-a-interface).
+
+---
+
+## 3. Interface no Windows
+
+App em Electron + React, na pasta `SyncLabWin/`, com a mesma tela do app de Mac.
+
+**Você precisa de:** Windows 10 ou 11 de 64 bits. Não precisa instalar nada: os programas C já vão compilados dentro do app.
+
+**Passo 1. Consiga o arquivo `SyncLab-Windows.zip`.** Ele não fica no repositório, por causa do tamanho (cerca de 150 MB). Peça a quem mantém o projeto ou [gere num Mac](#4-gerar-o-zip-para-windows).
+
+**Passo 2. Extraia o zip:** botão direito → **Extrair tudo**. Não abra o app de dentro do zip.
+
+**Passo 3. Abra a pasta `SyncLab` e dê dois cliques em `SyncLab.exe`.**
+
+**Passo 4. Se aparecer "O Windows protegeu o computador"**, clique em **Mais informações** e depois em **Executar assim mesmo**. O aviso aparece porque o app não tem assinatura digital.
+
+Para usar, veja [Como usar a interface](#5-como-usar-a-interface). Para conferir tudo antes de entregar, siga o [roteiro de teste no Windows](SyncLabWin/ROTEIRO_TESTE_WINDOWS.md).
+
+---
+
+## 4. Gerar o zip para Windows
+
+O zip é gerado **num Mac**.
+
+**Você precisa de:** [Node.js](https://nodejs.org) 22.12 ou mais novo e do `mingw-w64`, que compila os programas C para Windows:
+
+```bash
+brew install mingw-w64
+```
+
+**Gere o zip:**
+
+```bash
+cd SyncLabWin
+npm install
+npm run dist:win
+```
+
+O arquivo sai em `SyncLabWin/dist/SyncLab-Windows.zip`.
+
+**Para abrir essa mesma interface no Mac**, durante o desenvolvimento (não precisa do `mingw-w64`):
+
+```bash
+make -B
+cd SyncLabWin
+npm install
+npm run dev
+```
+
+Mais detalhes em [SyncLabWin/README.md](SyncLabWin/README.md).
+
+---
+
+## 5. Como usar a interface
+
+É igual no Mac e no Windows:
+
+1. Escolha uma versão na barra lateral. Ícone **vermelho** mostra o problema; **verde** é uma solução.
+2. Leia no card o que deve acontecer.
+3. Clique em **Rodar programa C**. O programa roda com threads reais, e o `printf` aparece em "Saída do programa C".
+4. Quando ele termina, a tela reproduz o que cada thread fez. Use os botões para pausar, voltar e avançar.
+
+| Ação | Mac | Windows |
+|---|---|---|
+| Rodar o programa C | ⌘ + Enter | Ctrl + Enter |
+| Reproduzir / pausar | Espaço | Espaço |
+| Evento anterior / próximo | ← / → | ← / → |
+
+O que é cada elemento da tela está no [GUIA_TELA_SYNCLAB.md](GUIA_TELA_SYNCLAB.md).
+
+---
+
+## Se algo der errado
+
+| O que aparece | O que fazer |
+|---|---|
+| `make: Nothing to be done for 'all'` | Os binários já existem. Use `make -B` para recompilar |
+| `cannot execute binary file` ou `Bad CPU type` | Os binários são de outra máquina. Rode `make -B` |
+| `make: *** [run-jf-deadlock] Error 1` | É o resultado esperado dos dois programas de deadlock |
+| `Error: Electron uninstall` no `npm run dev` | Rode `npm install` de novo dentro de `SyncLabWin/` |
+| `x86_64-w64-mingw32-gcc: command not found` | Falta o compilador: `brew install mingw-w64` |
+| No Windows, "Falha ao executar" ou "Binário não encontrado" | O antivírus pode ter bloqueado ou apagado um `.exe`. Libere a pasta `SyncLab` e extraia o zip de novo |
 
 ---
 
@@ -41,159 +236,26 @@ so-sincronizacao/
 ├── leitores_escritores/    prioridade_leitor.c, prioridade_escritor.c
 ├── jantar_filosofos/       versao_deadlock.c, versao_deadlock_grafo.c,
 │                           versao_garcom.c, versao_ordenacao_recursos.c
-├── include/                sem_compat.h, barrier_compat.h (compatibilidade macOS), trace.h (eventos p/ o app)
-├── bin/                    binários compilados (gerados pelo make)
-├── tests/                  testes automatizados dos programas C
-├── bench/                  benchmark + gráficos
-├── SyncLab/                app macOS em SwiftUI
-├── SyncLabWin/             app Windows em Electron + React + TypeScript
+├── include/                compatibilidade com o macOS e trace.h (eventos para a interface)
+├── bin/                    binários compilados
+├── tests/                  testes dos programas C
+├── bench/                  benchmark e gráficos
+├── SyncLab/                interface para Mac (SwiftUI)
+├── SyncLabWin/             interface para Windows (Electron + React + TypeScript)
 └── *.md                    guias de estudo e roteiros de apresentação
 ```
 
----
-
-## 1. Programas em C
-
-### Compilar tudo
-
-```bash
-make
-```
-
-Os binários vão para `bin/`.
-
-### Rodar cada versão
-
-| Comando | Programa | Resultado esperado |
-|---|---|---|
-| `make run-pc-quebrada` | Produtor-Consumidor sem proteção | ❌ Contagem final errada (atualizações perdidas) |
-| `make run-pc-corrigida` | Produtor-Consumidor com mutex + cond | ✅ Tudo que foi produzido é consumido |
-| `make run-le-leitor` | Leitores-Escritores, prioridade leitor | ✅ Sem violação; escritores podem esperar muito |
-| `make run-le-escritor` | Leitores-Escritores, prioridade escritor | ✅ Sem violação; escritores passam na frente |
-| `make run-jf-deadlock` | Filósofos: esquerdo e depois direito | ❌ Deadlock sempre (detectado e encerrado) |
-| `make run-jf-deadlock-grafo` | Filósofos com detecção por grafo de espera | ❌ Detecta o ciclo de espera quando ele surge |
-| `make run-jf-garcom` | Filósofos com garçom (N−1 vagas) | ✅ Nunca trava |
-| `make run-jf-ordenacao` | Filósofos com ordem global dos garfos | ✅ Nunca trava |
-
-Também dá para chamar o binário direto:
-
-```bash
-./bin/jf_garcom
-```
-
-> 💡 **Trace para o SyncLab:** com `SYNCLAB_TRACE=1`, cada programa imprime eventos `@@ …` no stderr, que os apps usam para reproduzir a execução. Sem a variável, a saída é a normal.
->
-> ```bash
-> SYNCLAB_TRACE=1 ./bin/jf_deadlock
-> ```
-
-### Outras tarefas do Makefile
-
-| Comando | O que faz |
-|---|---|
-| `make test` | Compila e roda os testes de corretude (`tests/run_tests.sh`) |
-| `make tsan` | Compila as versões corrigidas com ThreadSanitizer e verifica que não há data race |
-| `make bench` | Roda o benchmark e gera os gráficos (precisa de `python3` + `matplotlib`) |
-| `make win` | Compila os programas para Windows (`bin/win/*.exe`, estáticos) com mingw-w64 |
-| `make clean` | Apaga `bin/` e os resultados do benchmark |
-
-> **Por que existem `sem_compat.h` e `barrier_compat.h`?** No macOS, `sem_init()` não funciona (retorna `ENOSYS`) e `pthread_barrier_t` não existe. Esses headers implementam os dois com mutex + variável de condição. No Linux e no Windows (MinGW), usam a implementação nativa.
-
----
-
-## 2. SyncLab para macOS (Swift)
-
-App SwiftUI que **roda o programa C de verdade** (com `make` antes, para recompilar se o `.c` mudou), grava os eventos `@@` que cada thread emite e depois **reproduz a execução** na tela. Dá para pausar, voltar e avançar evento por evento. Nada é simulado: a ordem dos eventos é a que o sistema operacional escolheu, e rodando de novo ela pode mudar.
-
-### Rodar
-
-```bash
-cd SyncLab && swift run
-```
-
-Para abrir no Xcode:
-
-```bash
-open SyncLab/Package.swift
-```
-
-Escolha o esquema **SyncLab** e aperte ⌘R.
-
-> Se o app não achar os binários (por exemplo, rodando de outro lugar), aponte para a raiz do repositório:
->
-> ```bash
-> SYNCLAB_ROOT=/caminho/para/so-sincronizacao swift run
-> ```
-
-### Testes
-
-```bash
-cd SyncLab && swift test
-```
-
-Para entender cada botão da tela, veja o [GUIA_TELA_SYNCLAB.md](GUIA_TELA_SYNCLAB.md).
-
----
-
-## 3. SyncLab para Windows (Electron + React)
-
-Versão desktop para Windows, com **o mesmo layout e os mesmos componentes** do app de Mac. Os programas C vão compilados para Windows **dentro do app**: o professor não precisa de compilador. A diferença para o Mac é que o app Windows não recompila (não roda `make`); ele usa os `.exe` gerados com `make win`.
-
-### Usar no Windows (quem só vai abrir o app)
-
-1. Baixe o `SyncLab-Windows.zip` e extraia (botão direito → **Extrair tudo**).
-2. Abra a pasta `SyncLab` e dê dois cliques em **`SyncLab.exe`**.
-3. Se aparecer *"O Windows protegeu o computador"*, clique em **Mais informações → Executar assim mesmo**. O aviso aparece porque o app não é assinado digitalmente.
-
-### Rodar em desenvolvimento (macOS)
-
-```bash
-cd SyncLabWin
-npm install
-npm run dev
-```
-
-No Mac, o app roda os binários nativos de `bin/` (rode `make` antes).
-
-Para abrir a versão de produção, sem o servidor de desenvolvimento:
-
-```bash
-cd SyncLabWin
-npm run build
-./node_modules/.bin/electron .
-```
-
-### Gerar o zip para Windows
-
-```bash
-cd SyncLabWin
-npm run dist:win
-```
-
-Esse comando compila os `.exe` (`make win`), empacota o app e gera **`SyncLabWin/dist/SyncLab-Windows.zip`**, com a pasta `SyncLab/` e um `LEIA-ME.txt`. Precisa do `mingw-w64` instalado.
-
-### Comandos úteis
-
-| Comando (em `SyncLabWin/`) | O que faz |
-|---|---|
-| `npm run dev` | Abre o app com recarga automática |
-| `npm test` | Testes (Vitest): leitor do trace, reprodução, atalhos e executor de processos |
-| `npm run typecheck` | Checagem de tipos (TypeScript strict) |
-| `npm run lint` | ESLint |
-| `npm run dist:win` | Gera o zip para Windows |
-
-Para testar no Windows antes de entregar, siga o [SyncLabWin/ROTEIRO_TESTE_WINDOWS.md](SyncLabWin/ROTEIRO_TESTE_WINDOWS.md). Detalhes técnicos estão em [SyncLabWin/README.md](SyncLabWin/README.md).
+No macOS, `sem_init()` não funciona e `pthread_barrier_t` não existe. Por isso `include/` tem `sem_compat.h` e `barrier_compat.h`, que fazem os dois com mutex e variável de condição. No Linux e no Windows é usada a versão nativa.
 
 ---
 
 ## Testes
 
-| Parte | Comando | Cobre |
-|---|---|---|
-| C | `make test` | Corretude das versões corrigidas e falha esperada nas versões com bug |
-| C | `make tsan` | Ausência de data race nas versões corrigidas |
-| Swift | `cd SyncLab && swift test` | Leitor do trace, grafo de espera e execução dos binários reais |
-| Electron | `cd SyncLabWin && npm test` | Leitor do trace, reprodução, atalhos e execução dos processos |
+| Parte | Comando |
+|---|---|
+| Programas em C | `make test` e `make tsan` |
+| Interface de Mac | `cd SyncLab && swift test` |
+| Interface de Windows | `cd SyncLabWin && npm install && npm test` |
 
 ---
 
