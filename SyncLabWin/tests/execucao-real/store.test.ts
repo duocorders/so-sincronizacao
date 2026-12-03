@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 import { createExecutorStore, type SynclabApi } from '@/modules/execucao-real/store'
+import { textoBanner } from '@/modules/telas/faixa'
 
 function apiFalsa() {
   const ouvintes = { linha: new Set<(l: string) => void>(), fim: new Set<(c: number | null) => void>(), erro: new Set<(m: string) => void>() }
@@ -45,5 +46,29 @@ describe('store da execução real', () => {
     emitir.fim(0)
     expect(ex.getState().linhas.some((l) => l.texto === 'linha atrasada')).toBe(false)
     expect(ouvintes.linha.size + ouvintes.fim.size + ouvintes.erro.size).toBe(0)
+  })
+
+  // null = morto pelo "Parar"; -1 = o .exe nem abriu (ex.: bloqueado); 3221225477 = falha de acesso no Windows.
+  test.each([null, -1, 3221225477])('programa que não chegou ao fim (código %s) não aparece como concluído', (codigo) => {
+    const { api, emitir } = apiFalsa()
+    const ex = createExecutorStore('jfDeadlock', api)
+    ex.getState().rodar()
+    emitir.linha('@@ PENSA F0')
+    emitir.fim(codigo)
+    const passos = ex.getState().rep.getState().passos
+    const ultimo = passos[passos.length - 1]
+    expect(ultimo.concluido).toBe(false)
+    expect(ultimo.travado).toBe(false)
+    expect(ultimo.texto).toContain('não chegou ao fim')
+    expect(textoBanner(ultimo, 'filosofos')).toBeNull()
+  })
+
+  test('código 0 continua aparecendo como concluído', () => {
+    const { api, emitir } = apiFalsa()
+    const ex = createExecutorStore('jfGarcom', api)
+    ex.getState().rodar()
+    emitir.fim(0)
+    const passos = ex.getState().rep.getState().passos
+    expect(passos[passos.length - 1].concluido).toBe(true)
   })
 })

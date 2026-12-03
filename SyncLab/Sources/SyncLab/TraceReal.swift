@@ -152,14 +152,19 @@ struct TraceReal {
     }
 
     /// Chamado quando o programa termina; `deadlock` vem da própria saída do C.
-    mutating func finalizar(deadlock: Bool, saida: String) {
+    /// Só conta como concluído se saiu com código 0: parado pelo usuário, falha ao
+    /// abrir ou erro no meio não provam que deu tudo certo.
+    mutating func finalizar(deadlock: Bool, codigo: Int32) {
+        let concluido = !deadlock && codigo == 0
         let ultimo = passos.last
         var s = ultimo ?? snapshot(ator: nil, texto: "", c: "")
-        s.texto = deadlock ? "O programa C detectou DEADLOCK e encerrou." : "Programa C terminou: \(saida)"
+        s.texto = deadlock ? "O programa C detectou DEADLOCK e encerrou."
+            : concluido ? "Programa C terminou: código 0"
+            : "O programa C não chegou ao fim (código \(codigo))."
         s.linhaC = ""
         s.ator = nil
         s.travado = deadlock
-        s.concluido = !deadlock
+        s.concluido = concluido
         passos.append(s)
     }
 

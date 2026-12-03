@@ -11,6 +11,7 @@ export function passosDoTrace(binario: string, versao: VersaoId): { passos: Snap
     if (l.startsWith('@@ ')) trace.processar(l.slice(3))
     else saida.push(l)
   }
-  trace.finalizar(saida.some((l) => l.includes('DEADLOCK DETECTADO')), 'código 0')
+  const deadlock = saida.some((l) => l.includes('DEADLOCK DETECTADO'))
+  trace.finalizar(deadlock, deadlock ? 1 : 0)
   return { passos: trace.passos, saida }
 }
